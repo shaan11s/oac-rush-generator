@@ -394,7 +394,11 @@ async function getBrowser() {
     try { puppeteer = require('puppeteer-core'); } catch (e) { return null; }
     const executablePath = findChrome();
     if (!executablePath) return null;
-    browserPromise = puppeteer.launch({ executablePath, headless: 'new', args: ['--no-first-run', '--no-default-browser-check', '--disable-blink-features=AutomationControlled'] })
+    const args = ['--no-first-run', '--no-default-browser-check', '--disable-blink-features=AutomationControlled'];
+    // Inside the hosting container (see Dockerfile) Chrome runs as root with a
+    // tiny /dev/shm, so it needs these to start and not crash.
+    if (process.env.CHROME_IN_CONTAINER) args.push('--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu');
+    browserPromise = puppeteer.launch({ executablePath, headless: 'new', args })
       .catch(e => { console.error('Could not start Chrome:', e.message); browserPromise = null; return null; });
   }
   return browserPromise;

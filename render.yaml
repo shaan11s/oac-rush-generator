@@ -1,13 +1,16 @@
 # Hosting for the website version of Email Tools (shaandotstudio.com/email-tool).
 # Render reads this file when you create a "Blueprint" from this repo. The
 # local tool (npm start) doesn't use it.
+#
+# It runs from the Dockerfile so Chromium is installed — the hidden browser
+# needs it for Culturalyst. Starter keeps the server awake (no slow first
+# load); if Chrome ever runs out of memory, move up to Standard.
 services:
   - type: web
     name: email-tools-api
-    runtime: node
-    plan: free
-    buildCommand: npm install
-    startCommand: npm start
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
     healthCheckPath: /api/health
     envVars:
       - key: PUBLIC_MODE

@@ -8,7 +8,7 @@
 // - swaps the AT&T PAC header text for neutral Shaan.Studio branding
 // - rewrites "run npm start" messages for website visitors
 // - links the footer and home page back to the site
-// - wakes the hosted server (free hosting sleeps when idle) when a page opens
+// - pings the hosted server when a page opens, so it's warmed up
 // Your local tool is never changed. Re-run it after changing a tool.
 
 const fs = require('fs');
@@ -29,7 +29,7 @@ const OUT = path.join(siteDir, 'email-tool');
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(SRC, OUT, { recursive: true, filter: src => !src.endsWith('.DS_Store') });
 
-const SERVER_DOWN = "Could not reach the server. It may be waking up (that can take up to a minute after a quiet spell). Please try again shortly.";
+const SERVER_DOWN = "Could not reach the server. Please try again in a moment.";
 const WAKE = `<script>fetch('${API}/api/health').catch(function () {});</script>`;
 const CREDIT = '<footer class="credit">Developed by <b><a href="https://shaandotstudio.com" style="color: inherit; text-decoration: none;">Shaan.Studio</a></b></footer>';
 
@@ -70,7 +70,7 @@ edit(path.join(OUT, 'index.html'), s => {
   s = mustReplace(s, /(<div class="header-sub">[^<]*<\/div>\s*<\/div>)/, `$1\n  <a href="../email-tool.html" style="margin-left: auto; color: #bbb; font-size: 13px; text-decoration: none; padding: 6px 12px; border: 1px solid #444; border-radius: 6px;">&larr; Shaan.Studio</a>`, 'index.html');
   s = mustReplace(s, '<div class="header-sub">Email Tools by Shaan.Studio</div>', '<div class="header-sub">by Shaan.Studio</div>', 'index.html');
   s = mustReplace(s, '<p class="intro">Choose a tool to get started.</p>',
-    `<p class="intro">Choose a tool to get started. These are the tools I built for a performing arts center's email team: paste event links, get email-ready HTML. The first link you load may take up to a minute while the server wakes up.</p>`, 'index.html');
+    `<p class="intro">Choose a tool to get started. These are the tools I built for a performing arts center's email team: paste event links, get email-ready HTML.</p>`, 'index.html');
   return s;
 });
 

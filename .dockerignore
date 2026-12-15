@@ -1,0 +1,6 @@
+node_modules
+.env
+.git
+.claude
+.DS_Store
+gmail-auto-reply

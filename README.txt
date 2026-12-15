@@ -73,10 +73,9 @@ The website runs a copy of these tools with neutral branding. Two parts:
 1. The server, hosted on Render from this repo (see render.yaml). It runs in
    public mode: only the website may call it, each visitor gets a limited
    number of page fetches per 10 minutes, and the debug endpoint is off. The
-   Culturalyst key is entered in Render's dashboard, never in the repo. Free
-   Render servers sleep when idle, so the first fetch can take up to a minute.
-   There's no Chrome on Render, so pages that need it (like Culturalyst
-   events) may not load there; everything else works the same.
+   Culturalyst key is entered in Render's dashboard, never in the repo. It's
+   built from the Dockerfile, which installs Chromium so the hidden browser
+   (needed for Culturalyst) works there too. Plan: Starter (always awake).
 2. The pages, copied into the website repo by:
      node scripts/export-website.js <website folder> <Render server URL>
    Re-run it after changing a tool, then push the website repo.
