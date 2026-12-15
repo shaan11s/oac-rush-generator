@@ -275,16 +275,20 @@
   .sub-label { font-size: 12px; font-weight: 600; color: var(--gray-800); margin: 18px 0 8px; }
   .sub-label:first-child { margin-top: 0; }
 
+  a.header-logo { text-decoration: none; transition: transform 0.15s, box-shadow 0.15s; }
+  a.header-logo:hover { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(198,2,35,0.35); }
+  .credit { text-align: center; font-size: 12px; color: #999; padding: 20px 16px 4px; letter-spacing: 0.2px; }
+  .credit b { color: #666; font-weight: 600; }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="header-logo">
+  <a class="header-logo" href="../../index.html" title="Back to all tools" aria-label="Back to all tools">
     <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/><path d="M13 6v12" stroke-dasharray="2 2"/>
     </svg>
-  </div>
+  </a>
   <div>
     <div class="header-title">Ticket DFW</div>
     <div class="header-sub">AT&amp;T Performing Arts Center — Internal Tool</div>
@@ -349,6 +353,14 @@
           <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
           Download .html
         </button>
+        <button class="btn btn-primary btn-sm" onclick="addToEmail('Ticket DFW')" title="Save this HTML as a piece of a bigger email in the Email Builder">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Add to Email
+        </button>
+        <button class="btn btn-ghost btn-sm" disabled title="Coming soon: email this HTML to Litmus for testing">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          Send to Litmus <span style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; background:#fff3cd; color:#7a5800; padding:2px 6px; border-radius:8px; margin-left:4px;">Coming soon</span>
+        </button>
       </div>
     </div>
     <div class="card-body">
@@ -367,6 +379,8 @@
   </div>
 
 </main>
+
+<footer class="credit">Developed by <b>Shaan.Studio</b></footer>
 
 <script src="builder.js"></script>
 <script>
@@ -694,5 +708,6 @@ function downloadHTML() {
 
 function escComment(s) { return (s || '').replace(/--/g, '—'); }
 </script>
+<script src="../email-board.js"></script>
 </body>
 </html>

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formula — AT&T PAC</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #c60223;
+    --red-dark: #a0011c;
+    --gray-50: #f8f8f8;
+    --gray-100: #f0f0f0;
+    --gray-200: #e0e0e0;
+    --gray-400: #aaaaaa;
+    --gray-600: #666666;
+    --gray-800: #222222;
+    --green: #1a7a3c;
+    --font: 'Segoe UI', system-ui, sans-serif;
+    --mono: 'Consolas', 'Courier New', monospace;
+    --radius: 6px;
+    --radius-lg: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  body {
+    font-family: var(--font);
+    background: #f4f3f0;
+    color: var(--gray-800);
+    min-height: 100vh;
+    padding: 0 0 24px; /* matches the output card's bottom gap so it never slides under the header */
+  }
+
+  header {
+    background: #1a1a1a;
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 3px solid var(--red);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-logo {
+    width: 40px; height: 40px;
+    background: var(--red);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .header-logo svg { width: 22px; height: 22px; }
+  .header-title { color: #fff; font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-sub { color: #888; font-size: 13px; margin-top: 1px; }
+  .header-home {
+    margin-left: auto;
+    color: #bbb; font-size: 13px; font-weight: 500;
+    text-decoration: none;
+    padding: 6px 12px;
+    border: 1px solid #444; border-radius: var(--radius);
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .header-home:hover { color: #fff; border-color: var(--red); }
+
+
+  .card {
+    background: #fff;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--gray-100);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-header h2 { font-size: 14px; font-weight: 600; color: var(--gray-800); }
+  .step-badge {
+    width: 22px; height: 22px;
+    background: var(--red); color: #fff;
+    border-radius: 50%;
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .card-body { padding: 16px 18px; }
+
+  textarea, input[type="text"] {
+    width: 100%;
+    font-family: var(--font);
+    font-size: 13px;
+    color: var(--gray-800);
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    line-height: 1.55;
+    resize: vertical;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+  }
+  textarea:focus, input[type="text"]:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(198,2,35,0.1);
+    background: #fff;
+  }
+  textarea.mono { font-family: var(--mono); font-size: 11.5px; }
+
+  label.field-label {
+    display: block;
+    font-size: 11px; font-weight: 600;
+    color: var(--gray-600);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 5px;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px;
+    font-size: 13px; font-weight: 600; font-family: var(--font);
+    border-radius: var(--radius);
+    cursor: pointer;
+    border: none;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--red); color: #fff; }
+  .btn-primary:hover { background: var(--red-dark); }
+  .btn-secondary { background: var(--gray-100); color: var(--gray-800); border: 1px solid var(--gray-200); }
+  .btn-secondary:hover { background: var(--gray-200); }
+  .btn-ghost { background: transparent; color: var(--gray-600); border: 1px solid var(--gray-200); }
+  .btn-ghost:hover { background: var(--gray-50); color: var(--gray-800); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .status { font-size: 13px; color: var(--gray-600); margin-top: 8px; min-height: 20px; }
+  .status.error { color: var(--red); }
+  .status.success { color: var(--green); }
+  .section-hint { font-size: 12px; color: var(--gray-400); margin-top: 6px; }
+
+  main { max-width: 960px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 24px; }
+  @media (max-width: 720px) { header { padding: 14px 20px; } main { padding: 20px 14px 40px; } }
+
+  .demo-badge { margin-left: auto; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 3px 8px; border-radius: 10px; background: #fff3cd; color: #7a5800; }
+
+  .formula {
+    font-family: var(--mono); font-size: 13px; line-height: 1.7;
+    background: #1a1a1a; color: #eee; border-radius: var(--radius);
+    padding: 14px 16px; white-space: pre-wrap; overflow-x: auto;
+  }
+  .formula .c { color: #888; }
+  .formula .k { color: #ff8a9b; }
+
+  table.grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.grid th { text-align: left; font-size: 11px; font-weight: 600; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 10px; border-bottom: 1px solid var(--gray-200); }
+  table.grid td { padding: 7px 10px; border-bottom: 1px solid var(--gray-100); vertical-align: middle; }
+  table.grid td.num, table.grid th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.grid input[type="number"] { width: 72px; text-align: right; }
+  .sub-title { font-size: 12px; font-weight: 600; color: var(--gray-800); margin: 20px 0 8px; }
+  .sub-title:first-child { margin-top: 0; }
+  .note { font-size: 12px; color: var(--gray-600); margin-top: 10px; line-height: 1.5; }
+
+  input[type="number"], select {
+    font-family: var(--font); font-size: 13px; color: var(--gray-800);
+    background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: var(--radius);
+    padding: 7px 9px; outline: none;
+  }
+  input[type="number"]:focus, select:focus { border-color: var(--red); background: #fff; }
+  .settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .settings label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--gray-600); }
+
+  .add-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+  .add-row label { display: flex; flex-direction: column; gap: 5px; font-size: 11px; font-weight: 600; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.5px; }
+  .preview { font-size: 13px; margin-top: 10px; min-height: 20px; color: var(--gray-800); }
+  .preview .bad { color: var(--red); font-weight: 600; }
+  .preview .good { color: var(--green); font-weight: 600; }
+
+  .day-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 8px; }
+  .pill { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 4px 10px; border-radius: 12px; }
+  .pill.open { background: #d4f0de; color: #0e5a28; }
+  .pill.almost { background: #fff3cd; color: #7a5800; }
+  .pill.full { background: #fde0e4; color: var(--red-dark); }
+  .meter { flex: 1; min-width: 160px; height: 10px; background: var(--gray-100); border-radius: 5px; overflow: hidden; }
+  .meter > div { height: 100%; background: var(--green); transition: width 0.2s, background 0.2s; }
+  .meter-label { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--gray-800); }
+  .empty { color: var(--gray-400); font-size: 13px; padding: 14px 10px; }
+  .remove { background: none; border: none; color: var(--gray-400); cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 3px; }
+  .remove:hover { color: var(--red); background: var(--gray-100); }
+
+  .fits { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .fit { font-size: 12px; padding: 4px 9px; border-radius: 12px; border: 1px solid var(--gray-200); }
+  .fit.yes { background: #eef9f1; border-color: #bfe5cb; color: #0e5a28; }
+  .fit.pm { background: #fff8e1; border-color: #f1dc9a; color: #7a5800; }
+  .fit.no { background: var(--gray-50); color: var(--gray-400); text-decoration: line-through; }
+  a.header-logo { text-decoration: none; transition: transform 0.15s, box-shadow 0.15s; }
+  a.header-logo:hover { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(198,2,35,0.35); }
+  .credit { text-align: center; font-size: 12px; color: #999; padding: 20px 16px 4px; letter-spacing: 0.2px; }
+  .credit b { color: #666; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="header-logo" href="../../index.html" title="Back to all tools" aria-label="Back to all tools">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+    </svg>
+  </a>
+  <div>
+    <div class="header-title">Formula</div>
+    <div class="header-sub">AT&amp;T Performing Arts Center — Send Planner Demo</div>
+  </div>
+  <a class="header-home" href="../../index.html">&larr; All tools</a>
+</header>
+
+<main>
+
+  <!-- The formula -->
+  <div class="card">
+    <div class="card-header">
+      <div class="step-badge">1</div>
+      <h2>The Formula</h2>
+      <span class="demo-badge">Work in progress</span>
+    </div>
+    <div class="card-body">
+      <div class="formula"><span class="c">// how much of the day one email uses</span>
+email points = type points × time factor
+
+<span class="c">// morning sends weigh more</span>
+time factor  = <span class="k" id="f-factor">1.2</span>  if a send time is set and it's before 12:00 noon
+             = 1.0  if it's noon or later, or no time is set
+
+<span class="c">// a day is full when nothing more fits</span>
+an email fits  if  day's points so far + email points ≤ day capacity
+day is FULL    when not even the lightest email fits</div>
+
+      <p class="sub-title">Email types</p>
+      <table class="grid">
+        <thead><tr><th>Type</th><th class="num">Points</th><th class="num">Before noon</th></tr></thead>
+        <tbody id="types-body"></tbody>
+      </table>
+
+      <p class="sub-title">Settings</p>
+      <div class="settings">
+        <label>Weekday capacity (points)<input type="number" id="cap-weekday" min="0" step="0.5"></label>
+        <label>Weekend capacity (points)<input type="number" id="cap-weekend" min="0" step="0.5"></label>
+        <label>Before-noon factor<input type="number" id="morning-factor" min="1" step="0.05"></label>
+      </div>
+      <p class="note">
+        All numbers are placeholders — change them and the demo below updates. 12:00 noon counts as afternoon.
+        Not decided yet: limits per audience (e.g. one email per list per day) and a minimum gap between sends.
+      </p>
+      <div class="btn-row"><button class="btn btn-ghost btn-sm" onclick="resetFormula()">Reset to starting numbers</button></div>
+    </div>
+  </div>
+
+  <!-- The demo -->
+  <div class="card">
+    <div class="card-header">
+      <div class="step-badge">2</div>
+      <h2>Try It: Plan One Day</h2>
+    </div>
+    <div class="card-body">
+      <div class="add-row">
+        <label>Day
+          <select id="day-kind" onchange="render()">
+            <option value="weekday">Weekday</option>
+            <option value="weekend">Weekend</option>
+          </select>
+        </label>
+        <label>Email type<select id="add-type" onchange="renderPreview()"></select></label>
+        <label>Send time<select id="add-time" onchange="renderPreview()"></select></label>
+        <button class="btn btn-primary" id="add-btn" onclick="addEmail()">Request email</button>
+      </div>
+      <div class="preview" id="preview"></div>
+
+      <div class="day-head">
+        <span class="pill open" id="day-pill">Open</span>
+        <div class="meter"><div id="meter-fill" style="width:0"></div></div>
+        <span class="meter-label" id="meter-label"></span>
+      </div>
+      <table class="grid">
+        <thead><tr><th>Time</th><th>Type</th><th class="num">Points</th><th></th></tr></thead>
+        <tbody id="day-body"></tbody>
+      </table>
+
+      <p class="sub-title">What still fits this day</p>
+      <div class="fits" id="fits"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary btn-sm" onclick="loadExample()">Load an example day</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearDay()">Clear day</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="credit">Developed by <b>Shaan.Studio</b></footer>
+
+<script>
+// ── The formula ──────────────────────────────────────────────────────────────
+// Placeholder numbers to tune together. An email's points are its type's
+// points, times MORNING_FACTOR when it has a send time before noon; a day
+// takes emails until the next one would go over its capacity, and is full
+// when not even the lightest type fits.
+
+const STARTING = {
+  types: [
+    // Emails to our lists
+    { name: 'Newsletter', points: 5 },
+    { name: 'Dedicated Email - Marketing', points: 3 },
+    { name: 'Dedicated Email - Fundraising', points: 3 },
+    { name: 'Presale Email', points: 3 },
+    { name: 'Customer Service Email', points: 1 },
+    { name: 'External Send (3rd Party)', points: 1 },
+    // Don't add a send of their own, so they don't use up the day
+    { name: 'Email Newsletter Inclusion', points: 0 },
+    { name: 'Waiting Room', points: 0 },
+    { name: 'Landing Page', points: 0 },
+    { name: 'Web Update', points: 0 },
+    { name: 'Blog Post', points: 0 },
+    { name: 'FYI / Internal Awareness', points: 0 },
+  ],
+  capacity: { weekday: 6, weekend: 3 },
+  morningFactor: 1.2,
+};
+
+let formula = load('formula', STARTING);
+let day = load('day', []); // [{ type, time }] — time is "HH:MM" or ''
+
+// Remembered between visits on this computer only, for tinkering.
+function load(key, fallback) {
+  try { const v = JSON.parse(localStorage.getItem('formula-demo-v2-' + key)); if (v) return v; } catch (e) {}
+  return JSON.parse(JSON.stringify(fallback));
+}
+function save() {
+  try {
+    localStorage.setItem('formula-demo-v2-formula', JSON.stringify(formula));
+    localStorage.setItem('formula-demo-v2-day', JSON.stringify(day));
+  } catch (e) {}
+}
+
+function isMorning(time) { return !!time && time < '12:00'; }
+function timeFactor(time) { return isMorning(time) ? formula.morningFactor : 1; }
+function pointsFor(typeName, time) {
+  const t = formula.types.find(t => t.name === typeName);
+  return t ? t.points * timeFactor(time) : 0;
+}
+function capacity() { return formula.capacity[document.getElementById('day-kind').value]; }
+function dayTotal() { return day.reduce((sum, e) => sum + pointsFor(e.type, e.time), 0); }
+const EPS = 1e-9; // so 5.9 + 0.1 still counts as exactly 6
+function fits(points) { return dayTotal() + points <= capacity() + EPS; }
+
+// Judged at an afternoon / no-time send (no extra weight): open = every type
+// still fits, almost full = only some do, full = not even the lightest does.
+function dayStatus() {
+  const counted = formula.types.filter(t => t.points > 0); // 0-point types never fill a day
+  if (!counted.length) return 'open';
+  const lightest = Math.min(...counted.map(t => t.points));
+  if (!fits(lightest)) return 'full';
+  return counted.every(t => fits(t.points)) ? 'open' : 'almost';
+}
+
+// ── Formula card ─────────────────────────────────────────────────────────────
+
+function renderFormula() {
+  document.getElementById('types-body').innerHTML = formula.types.map((t, i) => `
+    <tr>
+      <td>${esc(t.name)}</td>
+      <td class="num"><input type="number" min="0" step="0.5" value="${t.points}" oninput="setTypePoints(${i}, this.value)"></td>
+      <td class="num" id="am-${i}">${fmt(t.points * formula.morningFactor)}</td>
+    </tr>`).join('');
+  document.getElementById('cap-weekday').value = formula.capacity.weekday;
+  document.getElementById('cap-weekend').value = formula.capacity.weekend;
+  document.getElementById('morning-factor').value = formula.morningFactor;
+  document.getElementById('f-factor').textContent = formula.morningFactor;
+  document.getElementById('add-type').innerHTML = formula.types.map(t => `<option>${esc(t.name)}</option>`).join('');
+}
+
+function setTypePoints(i, v) {
+  formula.types[i].points = Math.max(0, +v || 0);
+  document.getElementById('am-' + i).textContent = fmt(formula.types[i].points * formula.morningFactor);
+  render();
+}
+
+['cap-weekday', 'cap-weekend', 'morning-factor'].forEach(id => {
+  document.getElementById(id).addEventListener('input', e => {
+    const v = +e.target.value || 0;
+    if (id === 'morning-factor') {
+      formula.morningFactor = Math.max(1, v);
+      document.getElementById('f-factor').textContent = formula.morningFactor;
+      formula.types.forEach((t, i) => { document.getElementById('am-' + i).textContent = fmt(t.points * formula.morningFactor); });
+    } else {
+      formula.capacity[id === 'cap-weekday' ? 'weekday' : 'weekend'] = Math.max(0, v);
+    }
+    render();
+  });
+});
+
+function resetFormula() {
+  formula = JSON.parse(JSON.stringify(STARTING));
+  renderFormula();
+  render();
+}
+
+// ── Demo day ─────────────────────────────────────────────────────────────────
+
+const TIMES = [''];
+for (let h = 7; h <= 20; h++) for (const m of ['00', '30']) TIMES.push(`${String(h).padStart(2, '0')}:${m}`);
+
+function timeLabel(t) {
+  if (!t) return 'No time set';
+  const [h, m] = t.split(':').map(Number);
+  return `${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+document.getElementById('add-time').innerHTML = TIMES.map(t => `<option value="${t}">${timeLabel(t)}</option>`).join('');
+
+function renderPreview() {
+  const type = document.getElementById('add-type').value;
+  const time = document.getElementById('add-time').value;
+  const t = formula.types.find(x => x.name === type);
+  if (!t) return;
+  const pts = pointsFor(type, time);
+  const after = dayTotal() + pts;
+  const how = isMorning(time) ? `${fmt(t.points)} × ${formula.morningFactor} (before noon)` : `${fmt(t.points)}`;
+  const ok = fits(pts);
+  document.getElementById('preview').innerHTML =
+    `Counts as <b>${how} = ${pointsText(pts)}</b> → the day would be at ${fmt(after)} of ${fmt(capacity())}. ` +
+    (ok ? '<span class="good">Fits.</span>'
+        : `<span class="bad">Doesn't fit${isMorning(time) && fits(t.points) ? ' before noon — it would fit after noon' : ''}.</span>`);
+  document.getElementById('add-btn').disabled = !ok;
+}
+
+function addEmail() {
+  const type = document.getElementById('add-type').value;
+  const time = document.getElementById('add-time').value;
+  if (!fits(pointsFor(type, time))) return;
+  day.push({ type, time });
+  render();
+}
+
+function removeEmail(i) { day.splice(i, 1); render(); }
+function clearDay() { day = []; render(); }
+
+function loadExample() {
+  document.getElementById('day-kind').value = 'weekday';
+  day = [{ type: 'Newsletter', time: '14:00' }];
+  render();
+}
+
+function render() {
+  const cap = capacity();
+  const total = dayTotal();
+  const order = e => e.time || '99:99'; // no-time emails last
+  const sorted = day.map((e, i) => ({ ...e, i })).sort((a, b) => order(a).localeCompare(order(b)));
+
+  document.getElementById('day-body').innerHTML = sorted.length
+    ? sorted.map(e => {
+        const t = formula.types.find(x => x.name === e.type) || { points: 0 };
+        const pts = pointsFor(e.type, e.time);
+        const how = isMorning(e.time) ? `${fmt(t.points)} × ${formula.morningFactor} = ` : '';
+        return `<tr><td>${timeLabel(e.time)}</td><td>${esc(e.type)}</td><td class="num">${how}<b>${fmt(pts)}</b></td>
+          <td class="num"><button class="remove" title="Remove" onclick="removeEmail(${e.i})">✕</button></td></tr>`;
+      }).join('')
+    : '<tr><td colspan="4" class="empty">No emails requested for this day yet.</td></tr>';
+
+  const status = dayStatus();
+  const pill = document.getElementById('day-pill');
+  pill.className = 'pill ' + status;
+  pill.textContent = { open: 'Open', almost: 'Almost full', full: 'Full' }[status];
+  const pct = cap ? Math.min(100, total / cap * 100) : 100;
+  const fill = document.getElementById('meter-fill');
+  fill.style.width = pct + '%';
+  fill.style.background = status === 'full' ? 'var(--red)' : status === 'almost' ? '#d9a400' : 'var(--green)';
+  document.getElementById('meter-label').textContent = `${fmt(total)} of ${fmt(cap)} points used`;
+
+  document.getElementById('fits').innerHTML = formula.types.filter(t => t.points > 0).map(t => {
+    if (fits(t.points * formula.morningFactor)) return `<span class="fit yes">${esc(t.name)} — any time</span>`;
+    if (fits(t.points)) return `<span class="fit pm">${esc(t.name)} — after noon or no time</span>`;
+    return `<span class="fit no">${esc(t.name)}</span>`;
+  }).join('');
+
+  renderPreview();
+  save();
+}
+
+function fmt(n) { return String(Math.round(n * 100) / 100); }
+function pointsText(n) { return `${fmt(n)} point${fmt(n) === '1' ? '' : 's'}`; }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+renderFormula();
+render();
+</script>
+</body>
+</html>

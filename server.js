@@ -15,16 +15,26 @@ try {
 } catch (e) { /* no .env file — fine */ }
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
-app.use(express.json());
+// ── Hosted (public) mode ─────────────────────────────────────────────────────
+// Locally none of this applies. When the server runs online for the website
+// version (PUBLIC_MODE=true), anyone can reach it, so it also: allows calls
+// from the website's address (ALLOWED_ORIGINS, comma-separated), limits how
+// much each visitor can fetch, and turns off the debug endpoint.
+const PUBLIC_MODE = /^(1|true|yes)$/i.test(process.env.PUBLIC_MODE || '');
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean);
+if (PUBLIC_MODE) app.set('trust proxy', 1); // the host's proxy passes on the visitor's real IP
+
+app.use(express.json({ limit: '200kb' }));
 
 // Lets the page call the API even when it's opened from somewhere other than
 // this server (VS Code Live Server, or index.html opened directly, whose
 // origin is "null"). Only local origins are allowed.
 app.use('/api', (req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && (origin === 'null' || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))) {
+  const local = !PUBLIC_MODE && (origin === 'null' || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
+  if (origin && (local || ALLOWED_ORIGINS.includes(origin))) {
     res.set('Access-Control-Allow-Origin', origin);
     res.set('Access-Control-Allow-Headers', 'Content-Type');
     res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -33,6 +43,34 @@ app.use('/api', (req, res, next) => {
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
+
+// Lets the website wake the server up (free hosts put it to sleep when idle)
+// and check that it's reachable.
+app.get('/api/health', (req, res) => res.json({ ok: true }));
+
+// Hosted mode: each visitor gets a budget of page fetches per window. A batch
+// request costs one per link.
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT = Number(process.env.RATE_LIMIT) || 150; // page fetches per visitor per 10 minutes
+const MAX_BATCH = 120;
+const usage = new Map(); // ip -> { start, used }
+setInterval(() => { const now = Date.now(); for (const [ip, u] of usage) if (now - u.start > RATE_WINDOW_MS) usage.delete(ip); }, 60 * 1000).unref();
+app.use('/api', (req, res, next) => {
+  if (!PUBLIC_MODE || req.method !== 'POST') return next();
+  if (req.path === '/debug-image') return res.status(404).json({ error: 'Not available.' });
+  const cost = Array.isArray(req.body && req.body.urls) ? req.body.urls.length : 1;
+  if (cost > MAX_BATCH) return res.status(400).json({ error: `Too many links at once (max ${MAX_BATCH}).` });
+  const now = Date.now();
+  let u = usage.get(req.ip);
+  if (!u || now - u.start > RATE_WINDOW_MS) { u = { start: now, used: 0 }; usage.set(req.ip, u); }
+  if (u.used + cost > RATE_LIMIT) {
+    res.set('Retry-After', String(Math.ceil((u.start + RATE_WINDOW_MS - now) / 1000)));
+    return res.status(429).json({ error: 'You\'ve hit the demo limit for now — try again in a few minutes.' });
+  }
+  u.used += cost;
+  next();
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ── SSRF guard ───────────────────────────────────────────────────────────────
@@ -928,5 +966,5 @@ app.post('/api/event-details', async (req, res) => {
 process.on('unhandledRejection', err => console.error('Ignored error:', err && err.message ? err.message : err));
 
 app.listen(PORT, () => {
-  console.log(`\n  Email Tools running at http://localhost:${PORT}\n`);
+  console.log(`\n  Email Tools running at http://localhost:${PORT}${PUBLIC_MODE ? ' (public mode)' : ''}\n`);
 });

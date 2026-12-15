@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Email Builder — AT&T PAC</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #c60223;
+    --red-dark: #a0011c;
+    --gray-50: #f8f8f8;
+    --gray-100: #f0f0f0;
+    --gray-200: #e0e0e0;
+    --gray-400: #aaaaaa;
+    --gray-600: #666666;
+    --gray-800: #222222;
+    --green: #1a7a3c;
+    --font: 'Segoe UI', system-ui, sans-serif;
+    --radius: 6px;
+    --radius-lg: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  body {
+    font-family: var(--font);
+    background: #f4f3f0;
+    color: var(--gray-800);
+    min-height: 100vh;
+  }
+
+  header {
+    background: #1a1a1a;
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 3px solid var(--red);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-logo {
+    width: 40px; height: 40px;
+    background: var(--red);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .header-logo svg { width: 22px; height: 22px; }
+  .header-title { color: #fff; font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-sub { color: #888; font-size: 13px; margin-top: 1px; }
+  .header-home {
+    margin-left: auto;
+    color: #bbb; font-size: 13px; font-weight: 500;
+    text-decoration: none;
+    padding: 6px 12px;
+    border: 1px solid #444; border-radius: var(--radius);
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .header-home:hover { color: #fff; border-color: var(--red); }
+
+  .card {
+    background: #fff;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    min-width: 0;
+  }
+  .card-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--gray-100);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .card-header h2 { font-size: 14px; font-weight: 600; color: var(--gray-800); }
+  .step-badge {
+    width: 22px; height: 22px;
+    background: var(--red); color: #fff;
+    border-radius: 50%;
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .card-body { padding: 16px 18px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px;
+    font-size: 13px; font-weight: 600; font-family: var(--font);
+    border-radius: var(--radius);
+    cursor: pointer;
+    border: none;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--red); color: #fff; }
+  .btn-primary:hover { background: var(--red-dark); }
+  .btn-secondary { background: var(--gray-100); color: var(--gray-800); border: 1px solid var(--gray-200); }
+  .btn-secondary:hover { background: var(--gray-200); }
+  .btn-ghost { background: transparent; color: var(--gray-600); border: 1px solid var(--gray-200); }
+  .btn-ghost:hover { background: var(--gray-50); color: var(--gray-800); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .soon { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; background: #fff3cd; color: #7a5800; padding: 2px 6px; border-radius: 8px; margin-left: 4px; }
+
+  main {
+    max-width: 1400px; margin: 0 auto; padding: 24px;
+    display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    header { padding: 14px 20px; }
+    main { grid-template-columns: 1fr; padding: 16px; }
+  }
+
+  /* Size meter */
+  .size { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--gray-600); margin-bottom: 14px; }
+  .meter { flex: 1; height: 8px; background: var(--gray-100); border-radius: 4px; overflow: hidden; }
+  .meter > div { height: 100%; width: 0; background: var(--green); transition: width 0.2s, background 0.2s; }
+  .size-note { font-size: 12px; margin: -6px 0 14px; color: var(--gray-600); line-height: 1.45; }
+  .size-note.warn { color: #7a5800; }
+  .size-note.bad { color: var(--red); }
+
+  /* Piece list */
+  .pieces { display: flex; flex-direction: column; }
+  .piece {
+    display: flex; align-items: center; gap: 8px;
+    border: 1px solid var(--gray-200); border-radius: var(--radius);
+    padding: 8px 10px; background: #fff;
+  }
+  .piece.dragging { opacity: 0.4; }
+  .piece.drop-before { box-shadow: 0 -3px 0 var(--red); }
+  .piece.drop-after { box-shadow: 0 3px 0 var(--red); }
+  .handle { cursor: grab; color: var(--gray-400); font-size: 16px; line-height: 1; padding: 0 2px; user-select: none; }
+  .piece-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .piece-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--gray-400); }
+  .tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; background: var(--gray-100); color: var(--gray-600); padding: 2px 6px; border-radius: 8px; white-space: nowrap; }
+  .piece input {
+    width: 100%; font: 600 13px var(--font); color: var(--gray-800);
+    border: 1px solid transparent; border-radius: 4px; padding: 3px 5px; margin-left: -5px; background: transparent; outline: none;
+  }
+  .piece input:hover { border-color: var(--gray-200); }
+  .piece input:focus { border-color: var(--red); background: #fff; }
+  .icon-btn { background: none; border: none; color: var(--gray-400); cursor: pointer; font-size: 13px; padding: 4px 6px; border-radius: 4px; line-height: 1; }
+  .icon-btn:hover:not(:disabled) { color: var(--gray-800); background: var(--gray-100); }
+  .icon-btn.del:hover { color: var(--red); }
+  .icon-btn:disabled { opacity: 0.3; cursor: default; }
+
+  .gap { display: flex; align-items: center; gap: 8px; padding: 6px 0 6px 28px; font-size: 11px; color: var(--gray-400); }
+  .gap::before, .gap::after { content: ''; flex: 1; border-top: 1px dashed var(--gray-200); }
+  .gap::before { flex: 0 0 12px; }
+  .gap select {
+    font: 11px var(--font); color: var(--gray-600);
+    background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 4px; padding: 2px 4px; outline: none;
+  }
+
+  .empty { font-size: 13px; color: var(--gray-600); line-height: 1.6; padding: 6px 0; }
+  .empty ul { margin: 8px 0 0 18px; }
+  .empty a { color: var(--red); }
+
+  .footer-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .hint { font-size: 12px; color: var(--gray-400); margin-top: 12px; line-height: 1.5; }
+
+  /* Preview */
+  .view-toggle { margin-left: auto; display: flex; border: 1px solid var(--gray-200); border-radius: var(--radius); overflow: hidden; }
+  .view-toggle button { font: 600 12px var(--font); padding: 5px 12px; border: none; background: #fff; color: var(--gray-600); cursor: pointer; }
+  .view-toggle button.active { background: var(--gray-800); color: #fff; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { font: 600 12px var(--font); padding: 5px 10px; border: none; border-radius: var(--radius); background: none; color: var(--gray-600); cursor: pointer; }
+  .tabs button.active { background: var(--gray-100); color: var(--gray-800); }
+  #preview-wrap { height: calc(100vh - 190px); min-height: 420px; background: var(--gray-100); overflow: hidden; display: flex; justify-content: center; position: relative; }
+  #preview-frame { border: none; background: #fff; transform-origin: top center; flex-shrink: 0; box-shadow: 0 0 0 1px var(--gray-200); }
+  #code-out { display: none; width: 100%; height: calc(100vh - 190px); min-height: 420px; border: none; resize: none; padding: 14px 16px; font: 11.5px/1.5 Consolas, 'Courier New', monospace; color: var(--gray-800); background: var(--gray-50); outline: none; }
+  @media (max-width: 900px) { #preview-wrap, #code-out { height: 75vh; } }
+  a.header-logo { text-decoration: none; transition: transform 0.15s, box-shadow 0.15s; }
+  a.header-logo:hover { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(198,2,35,0.35); }
+  .credit { text-align: center; font-size: 12px; color: #999; padding: 20px 16px 4px; letter-spacing: 0.2px; }
+  .credit b { color: #666; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="header-logo" href="../../index.html" title="Back to all tools" aria-label="Back to all tools">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="3" width="16" height="5" rx="1"/><rect x="4" y="10" width="16" height="4" rx="1"/><rect x="4" y="16" width="16" height="5" rx="1"/>
+    </svg>
+  </a>
+  <div>
+    <div class="header-title">Email Builder</div>
+    <div class="header-sub">AT&amp;T Performing Arts Center — Put pieces from every tool into one email</div>
+  </div>
+  <a class="header-home" href="../../index.html">&larr; All tools</a>
+</header>
+
+<main>
+  <!-- Pieces -->
+  <div class="card">
+    <div class="card-header">
+      <div class="step-badge">1</div>
+      <h2>Pieces, top to bottom</h2>
+    </div>
+    <div class="card-body">
+      <div class="size"><span id="size-label">0 KB</span><div class="meter"><div id="size-fill"></div></div><span>102 KB</span></div>
+      <p class="size-note" id="size-note"></p>
+
+      <div class="pieces" id="pieces"></div>
+
+      <div class="footer-row" id="actions">
+        <button class="btn btn-primary btn-sm" onclick="copyAll()" id="copy-btn">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          Copy HTML
+        </button>
+        <button class="btn btn-secondary btn-sm" onclick="downloadAll()">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Download .html
+        </button>
+        <button class="btn btn-ghost btn-sm" disabled title="Coming soon: email this HTML to Litmus for testing">
+          Send to Litmus <span class="soon">Coming soon</span>
+        </button>
+        <button class="btn btn-ghost btn-sm" onclick="clearAll()" style="margin-left:auto;">Clear all</button>
+      </div>
+      <p class="hint">
+        The combined HTML is table rows, like the other tools: paste it between your template's header and footer.
+        Drag pieces (or use the arrows) to reorder. To change a piece, regenerate it in its tool and click Add to Email again —
+        you'll be offered to replace the earlier one. Saved in this browser.
+      </p>
+    </div>
+  </div>
+
+  <!-- Preview -->
+  <div class="card">
+    <div class="card-header">
+      <div class="step-badge">2</div>
+      <h2>The whole email</h2>
+      <div class="tabs">
+        <button class="active" data-tab="preview" onclick="setTab('preview')">Preview</button>
+        <button data-tab="code" onclick="setTab('code')">HTML Code</button>
+      </div>
+      <div class="view-toggle" id="view-toggle">
+        <button class="active" data-view="desktop" onclick="setView('desktop')">Desktop</button>
+        <button data-view="phone" onclick="setView('phone')">Phone</button>
+      </div>
+    </div>
+    <div id="preview-wrap"><iframe id="preview-frame" title="Email preview"></iframe></div>
+    <textarea id="code-out" readonly spellcheck="false"></textarea>
+  </div>
+</main>
+
+<footer class="credit">Developed by <b>Shaan.Studio</b></footer>
+
+<script>
+const KEY = 'email-builder-pieces';
+const SPACES = [0, 10, 20, 30, 40, 60];
+const GMAIL_CLIP = 102 * 1024;
+const TOOLS = [
+  ['Culture Calendar', '../culture-calendar/index.html'],
+  ['Ticket DFW', '../ticket-dfw/index.html'],
+  ['Wide Blocks', '../wide-blocks/index.html'],
+  ['Square Blocks', '../square-blocks/index.html'],
+  ['Standard Grid', '../standard-grid/index.html'],
+  ['Main Feature', '../main-feature/index.html'],
+  ['2 Main Features', '../main-features/index.html'],
+];
+
+let pieces = load();
+let view = 'desktop';
+let tab = 'preview';
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(pieces)); } catch (e) {}
+}
+// A tool in another tab added a piece — pick it up.
+window.addEventListener('storage', e => { if (e.key === KEY) { pieces = load(); render(); } });
+
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function kb(bytes) { return (bytes / 1024).toFixed(bytes < 10240 ? 1 : 0) + ' KB'; }
+function byteSize(s) { return new Blob([s]).size; }
+
+// ── Putting the pieces together ──────────────────────────────────────────────
+
+// Most tools output table rows (<tr>…) to paste between the template's header
+// and footer. A piece that's a whole table instead (Ticket DFW) gets wrapped in
+// a row of its own so everything lines up as rows.
+function asRows(html) {
+  const firstTag = html.replace(/<!--[\s\S]*?-->/g, '').trim().slice(0, 3).toLowerCase();
+  if (firstTag === '<tr') return html;
+  return `<tr style="mso-line-height-rule: exactly;">
+<td valign="top" style="mso-line-height-rule: exactly; padding: 0;">
+${html}
+</td>
+</tr>`;
+}
+
+function spacerRow(px) {
+  return `<!-- Space: ${px}px -->
+<tr style="mso-line-height-rule: exactly;">
+<td height="${px}" style="mso-line-height-rule: exactly; height: ${px}px; font-size: 0; line-height: ${px}px;">&nbsp;</td>
+</tr>`;
+}
+
+function buildEmail() {
+  if (!pieces.length) return '';
+  const date = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const parts = [`<!-- ============================================================
+     Email Builder — ${pieces.length} piece${pieces.length === 1 ? '' : 's'}, built ${date}
+${pieces.map((p, i) => `     ${i + 1}. ${p.tool}: ${p.label.replace(/--/g, '-')}`).join('\n')}
+     Paste between your email header and footer table rows.
+============================================================ -->`];
+  pieces.forEach((p, i) => {
+    parts.push(`<!-- ===== Piece ${i + 1}: ${p.tool} — ${p.label.replace(/--/g, '-')} ===== -->\n${asRows(p.html)}`);
+    if (i < pieces.length - 1 && p.spaceAfter > 0) parts.push(spacerRow(p.spaceAfter));
+  });
+  return parts.join('\n\n');
+}
+
+// ── Rendering ────────────────────────────────────────────────────────────────
+
+function render() {
+  const list = document.getElementById('pieces');
+  if (!pieces.length) {
+    list.innerHTML = `<div class="empty">Nothing here yet. Open a tool, generate the HTML, and click <b>Add to Email</b>:
+      <ul>${TOOLS.map(([n, href]) => `<li><a href="${href}">${n}</a></li>`).join('')}</ul></div>`;
+  } else {
+    list.innerHTML = pieces.map((p, i) => `
+      <div class="piece" draggable="true" data-i="${i}">
+        <span class="handle" title="Drag to reorder">⠿</span>
+        <div class="piece-main">
+          <input value="${esc(p.label)}" oninput="rename(${i}, this.value)" title="Rename this piece">
+          <div class="piece-meta"><span class="tag">${esc(p.tool)}</span><span>${kb(byteSize(p.html))}</span><span>·</span><span>${new Date(p.addedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></div>
+        </div>
+        <button class="icon-btn" title="Move up" onclick="move(${i}, -1)" ${i === 0 ? 'disabled' : ''}>▲</button>
+        <button class="icon-btn" title="Move down" onclick="move(${i}, 1)" ${i === pieces.length - 1 ? 'disabled' : ''}>▼</button>
+        <button class="icon-btn del" title="Remove" onclick="removePiece(${i})">✕</button>
+      </div>
+      ${i < pieces.length - 1 ? `<div class="gap">Space
+        <select onchange="setSpace(${i}, this.value)" title="Space between these two pieces">
+          ${SPACES.map(s => `<option value="${s}" ${s === (p.spaceAfter ?? 20) ? 'selected' : ''}>${s ? s + ' px' : 'None'}</option>`).join('')}
+        </select></div>` : ''}`).join('');
+    wireDrag();
+  }
+  document.querySelectorAll('#actions .btn').forEach(b => { if (!b.title.startsWith('Coming soon')) b.disabled = !pieces.length; });
+  refreshOutput();
+}
+
+function refreshOutput() {
+  const html = buildEmail();
+  document.getElementById('code-out').value = html;
+
+  const size = byteSize(html);
+  const fill = document.getElementById('size-fill');
+  const note = document.getElementById('size-note');
+  fill.style.width = Math.min(100, size / GMAIL_CLIP * 100) + '%';
+  document.getElementById('size-label').textContent = kb(size);
+  if (size > 95 * 1024) {
+    fill.style.background = 'var(--red)';
+    note.className = 'size-note bad';
+    note.textContent = 'Gmail will likely cut this email off ("Message clipped") once the template is added. Consider splitting it or using fewer shows.';
+  } else if (size > 75 * 1024) {
+    fill.style.background = '#d9a400';
+    note.className = 'size-note warn';
+    note.textContent = 'Getting close to Gmail\'s 102 KB clipping limit — remember the template header and footer add more.';
+  } else {
+    fill.style.background = 'var(--green)';
+    note.className = 'size-note';
+    note.textContent = pieces.length ? 'Comfortably under Gmail\'s 102 KB clipping limit.' : '';
+  }
+
+  const frame = document.getElementById('preview-frame');
+  frame.srcdoc = html
+    ? `<body style="margin:0;font-family:arial;background:#fff;"><table width="100%" cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:collapse;max-width:675px;margin:0 auto;">${html}</table><\/body>` // "<\/" so Live Server doesn't inject its reload script here
+    : '<p style="font-family:sans-serif;color:#aaa;font-size:13px;text-align:center;padding:40px 0;">Add pieces from the tools to see the email here.</p>';
+  fitPreview();
+}
+
+// Desktop renders at 700px (the 675px email plus a little room) and is scaled
+// down to fit; Phone renders at a real phone width so the mobile layouts kick in.
+function fitPreview() {
+  const wrap = document.getElementById('preview-wrap');
+  const frame = document.getElementById('preview-frame');
+  const width = view === 'phone' ? 390 : 700;
+  const scale = Math.min(1, wrap.clientWidth / width) || 1;
+  frame.style.width = width + 'px';
+  frame.style.height = (wrap.clientHeight / scale) + 'px';
+  frame.style.transform = `scale(${scale})`;
+}
+window.addEventListener('resize', fitPreview);
+
+function setView(v) {
+  view = v;
+  document.querySelectorAll('#view-toggle button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  fitPreview();
+}
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  document.getElementById('preview-wrap').style.display = t === 'preview' ? 'flex' : 'none';
+  document.getElementById('code-out').style.display = t === 'code' ? 'block' : 'none';
+  document.getElementById('view-toggle').style.visibility = t === 'preview' ? 'visible' : 'hidden';
+  if (t === 'preview') fitPreview();
+}
+
+// ── Editing the list ─────────────────────────────────────────────────────────
+
+function rename(i, v) { pieces[i].label = v; save(); refreshOutputSoon(); }
+let renameTimer;
+function refreshOutputSoon() { clearTimeout(renameTimer); renameTimer = setTimeout(refreshOutput, 400); }
+
+function move(i, d) {
+  const j = i + d;
+  if (j < 0 || j >= pieces.length) return;
+  [pieces[i], pieces[j]] = [pieces[j], pieces[i]];
+  save(); render();
+}
+function moveTo(from, to) { // to = index to insert before, in the original list
+  const [p] = pieces.splice(from, 1);
+  pieces.splice(to > from ? to - 1 : to, 0, p);
+  save(); render();
+}
+function removePiece(i) {
+  if (!confirm(`Remove "${pieces[i].label}" from the email?`)) return;
+  pieces.splice(i, 1);
+  save(); render();
+}
+function setSpace(i, v) { pieces[i].spaceAfter = +v; save(); refreshOutput(); }
+function clearAll() {
+  if (!pieces.length || !confirm('Remove all pieces and start a new email?')) return;
+  pieces = [];
+  save(); render();
+}
+
+function wireDrag() {
+  let from = null;
+  document.querySelectorAll('.piece').forEach(el => {
+    const clear = () => document.querySelectorAll('.piece').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+    el.addEventListener('dragstart', e => {
+      if (e.target.closest('input')) { e.preventDefault(); return; }
+      from = +el.dataset.i; el.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move';
+    });
+    el.addEventListener('dragend', () => { el.classList.remove('dragging'); clear(); });
+    el.addEventListener('dragover', e => {
+      e.preventDefault();
+      const after = e.offsetY > el.offsetHeight / 2;
+      clear(); el.classList.add(after ? 'drop-after' : 'drop-before');
+    });
+    el.addEventListener('drop', e => {
+      e.preventDefault();
+      if (from === null) return;
+      const i = +el.dataset.i;
+      const to = e.offsetY > el.offsetHeight / 2 ? i + 1 : i;
+      if (to !== from && to !== from + 1) moveTo(from, to);
+      from = null;
+    });
+  });
+}
+
+// ── Output ───────────────────────────────────────────────────────────────────
+
+function copyAll() {
+  const html = buildEmail();
+  if (!html) return;
+  navigator.clipboard.writeText(html).then(() => {
+    const btn = document.getElementById('copy-btn');
+    const orig = btn.innerHTML;
+    btn.textContent = '✓ Copied!';
+    btn.style.background = 'var(--green)';
+    setTimeout(() => { btn.innerHTML = orig; btn.style.background = ''; }, 2000);
+  });
+}
+function downloadAll() {
+  const html = buildEmail();
+  if (!html) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  a.download = `email-${new Date().toISOString().slice(0, 10)}.html`;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+render();
+</script>
+</body>
+</html>

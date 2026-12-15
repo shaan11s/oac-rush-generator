@@ -8,6 +8,7 @@ every tool; pick one to open it. Each tool lives in its own folder:
    public/tools/culture-calendar/     Culture Calendar HTML Generator
    public/tools/wide-blocks/          Wide Blocks
    public/tools/square-blocks/        Square Blocks
+   public/tools/standard-grid/        Standard Grid
    public/tools/main-feature/         Main Feature
    public/tools/main-features/        2 Main Features
    public/tools/ticket-dfw/           Ticket DFW
@@ -45,6 +46,40 @@ Then open your browser and go to:
    http://localhost:3000
 
 To stop the server, press Ctrl+C in the terminal.
+
+---
+
+## Email Builder
+
+Put pieces from several tools into one email. In any tool, generate the HTML
+and click "Add to Email". Then open Email Builder (home page) to:
+  - reorder pieces (drag, or the arrows), rename or remove them
+  - set the space between each pair of pieces
+  - preview the whole email at desktop and phone width
+  - watch the size meter (Gmail clips emails over about 102 KB)
+  - copy or download the combined HTML
+
+The combined HTML is table rows: paste it between your template's header and
+footer, like the other tools. Pieces are snapshots: to change one, regenerate
+it in its tool and click Add to Email again, then choose "Replace the earlier
+one instead". The board is saved in your browser on this computer only.
+
+---
+
+## Website version (shaandotstudio.com/email-tool)
+
+The website runs a copy of these tools with neutral branding. Two parts:
+
+1. The server, hosted on Render from this repo (see render.yaml). It runs in
+   public mode: only the website may call it, each visitor gets a limited
+   number of page fetches per 10 minutes, and the debug endpoint is off. The
+   Culturalyst key is entered in Render's dashboard, never in the repo. Free
+   Render servers sleep when idle, so the first fetch can take up to a minute.
+   There's no Chrome on Render, so pages that need it (like Culturalyst
+   events) may not load there; everything else works the same.
+2. The pages, copied into the website repo by:
+     node scripts/export-website.js <website folder> <Render server URL>
+   Re-run it after changing a tool, then push the website repo.
 
 ---
 
@@ -156,6 +191,20 @@ details and a red Buy Tickets button.
 3. Copy or download the HTML and paste the rows into the email's main 675px
    table. Shows fill rows of three in order; if the last row is short, the
    leftover spots are left empty.
+
+---
+
+## Standard Grid
+
+Like Square Blocks (show details, red Buy Tickets button), but two per row,
+and each show's photo is pulled from its attpac.org page automatically and
+kept in the website's 16:9 shape (1920 x 1080), shown 297px wide. The
+grey boxes in a row all match the taller one, so the buttons line up. On
+phones the blocks stack one per line, full width (works in Gmail too). With
+an odd number of shows, "Last show on its own" (above the show list) puts
+the last one on the left or centered. Photos are
+loaded as light 600 x 338 files. To use a different photo, paste its link
+into the show's Image URL box.
 
 ---
 

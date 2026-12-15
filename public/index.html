@@ -87,17 +87,25 @@
   @media (max-width: 720px) {
     header { padding: 14px 20px; }
   }
+  a.header-logo { text-decoration: none; transition: transform 0.15s, box-shadow 0.15s; }
+  a.header-logo:hover { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(198,2,35,0.35); }
+  .credit { text-align: center; font-size: 12px; color: #999; padding: 20px 16px 4px; letter-spacing: 0.2px; }
+  .credit b { color: #666; font-weight: 600; }
+  .group + .group { margin-top: 36px; }
+  .group-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid #e2e0db; }
+  .group-head h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gray-800); }
+  .group-head p { font-size: 13px; color: var(--gray-600); }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="header-logo">
+  <a class="header-logo" href="index.html" title="Back to all tools" aria-label="Back to all tools">
     <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
       <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
     </svg>
-  </div>
+  </a>
   <div>
     <div class="header-title">Email Tools</div>
     <div class="header-sub">AT&amp;T Performing Arts Center — Internal Tools</div>
@@ -107,51 +115,87 @@
 <main>
   <p class="intro">Choose a tool to get started.</p>
 
-  <!-- Add a new tool: create public/tools/<name>/index.html, then add a card here. -->
-  <div class="tool-grid">
-    <a class="tool-card" href="tools/culture-calendar/index.html">
-      <span class="badge ready">Ready</span>
-      <h2>Culture Calendar HTML Generator</h2>
-      <p>Paste the Culture Calendar email, upload an Excel sheet, or import existing HTML. Fetches show images and builds the ActiveCampaign show blocks.</p>
-      <span class="open">Open tool &rarr;</span>
-    </a>
+  <!-- Add a new tool: create public/tools/<name>/index.html, then add a card to the right section here. -->
+  <section class="group">
+    <div class="group-head"><h3>Full emails</h3><p>Recurring emails, built start to finish from a list of links.</p></div>
+    <div class="tool-grid">
+      <a class="tool-card" href="tools/culture-calendar/index.html">
+        <span class="badge ready">Ready</span>
+        <h2>Culture Calendar HTML Generator</h2>
+        <p>Paste the Culture Calendar email, upload an Excel sheet, or import existing HTML. Fetches show images and builds the ActiveCampaign show blocks.</p>
+        <span class="open">Open tool &rarr;</span>
+      </a>
 
-    <a class="tool-card" href="tools/ticket-dfw/index.html">
-      <span class="badge ready">Ready</span>
-      <h2>Ticket DFW</h2>
-      <p>Paste ticketdfw.com event links and get the Ticket DFW email body: a featured show with an orange Get Tickets button and a "More Upcoming Events" list.</p>
-      <span class="open">Open tool &rarr;</span>
-    </a>
+      <a class="tool-card" href="tools/ticket-dfw/index.html">
+        <span class="badge ready">Ready</span>
+        <h2>Ticket DFW</h2>
+        <p>Paste ticketdfw.com event links and get the Ticket DFW email body: a featured show with an orange Get Tickets button and a "More Upcoming Events" list.</p>
+        <span class="open">Open tool &rarr;</span>
+      </a>
+    </div>
+  </section>
 
-    <a class="tool-card" href="tools/wide-blocks/index.html">
-      <span class="badge ready">Ready</span>
-      <h2>Wide Blocks</h2>
-      <p>Paste attpac.org event links and get wide show blocks — image on the left, show details on the right, on a grey background.</p>
-      <span class="open">Open tool &rarr;</span>
-    </a>
+  <section class="group">
+    <div class="group-head"><h3>Email blocks</h3><p>Pieces for attpac.org emails, in the order they usually appear: features at the top, then show listings.</p></div>
+    <div class="tool-grid">
+      <a class="tool-card" href="tools/main-feature/index.html">
+        <span class="badge ready">Ready</span>
+        <h2>Main Feature</h2>
+        <p>Paste one attpac.org event link and get the big feature under the header: full-width image, headline, date and venue, blurb and button.</p>
+        <span class="open">Open tool &rarr;</span>
+      </a>
 
-    <a class="tool-card" href="tools/square-blocks/index.html">
-      <span class="badge wip">wip</span>
-      <h2>Square Blocks</h2>
-      <p>Paste attpac.org event links and get "Upcoming Shows" squares, three per row, each with a Buy Tickets button. Images are added by hand.</p>
-      <span class="open">Open tool &rarr;</span>
-    </a>
+      <a class="tool-card" href="tools/main-features/index.html">
+        <span class="badge ready">Ready</span>
+        <h2>2 Main Features</h2>
+        <p>Paste two attpac.org event links and get the side-by-side featured shows, with show photos and an optional heading like "Two New Shows Are On Sale Now!".</p>
+        <span class="open">Open tool &rarr;</span>
+      </a>
 
-    <a class="tool-card" href="tools/main-feature/index.html">
-      <span class="badge ready">Ready</span>
-      <h2>Main Feature</h2>
-      <p>Paste one attpac.org event link and get the big feature under the header: full-width image, headline, date and venue, blurb and button.</p>
-      <span class="open">Open tool &rarr;</span>
-    </a>
+      <a class="tool-card" href="tools/wide-blocks/index.html">
+        <span class="badge ready">Ready</span>
+        <h2>Wide Blocks</h2>
+        <p>Paste attpac.org event links and get wide show blocks — image on the left, show details on the right, on a grey background.</p>
+        <span class="open">Open tool &rarr;</span>
+      </a>
 
-    <a class="tool-card" href="tools/main-features/index.html">
-      <span class="badge ready">Ready</span>
-      <h2>2 Main Features</h2>
-      <p>Paste two attpac.org event links and get the side-by-side featured shows, with show photos and an optional heading like "Two New Shows Are On Sale Now!".</p>
-      <span class="open">Open tool &rarr;</span>
-    </a>
-  </div>
+      <a class="tool-card" href="tools/standard-grid/index.html">
+        <span class="badge ready">New</span>
+        <h2>Standard Grid</h2>
+        <p>Like Square Blocks but two per row, with a Buy Tickets button. Each show's photo is pulled from attpac.org automatically, in the website's 16:9 shape.</p>
+        <span class="open">Open tool &rarr;</span>
+      </a>
+
+      <a class="tool-card" href="tools/square-blocks/index.html">
+        <span class="badge wip">wip</span>
+        <h2>Square Blocks</h2>
+        <p>Paste attpac.org event links and get "Upcoming Shows" squares, three per row, each with a Buy Tickets button. Images are added by hand.</p>
+        <span class="open">Open tool &rarr;</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h3>Put it together &amp; plan</h3><p>Combine blocks into one email, and plan send days.</p></div>
+    <div class="tool-grid">
+      <a class="tool-card" href="tools/email-builder/index.html">
+        <span class="badge ready">New</span>
+        <h2>Email Builder</h2>
+        <p>Put pieces from every tool into one email. Click Add to Email in any tool, then reorder, add spacing, preview on desktop and phone, and copy the whole thing.</p>
+        <span class="open">Open tool &rarr;</span>
+      </a>
+
+      <a class="tool-card" href="tools/formula/index.html">
+        <span class="badge wip">Demo</span>
+        <h2>Formula</h2>
+        <p>The send-planner formula: points per email type, extra weight for sends before noon, and a daily limit. Try planning a day and see when it fills up.</p>
+        <span class="open">Open tool &rarr;</span>
+      </a>
+    </div>
+  </section>
 </main>
+
+<footer class="credit">Developed by <b>Shaan.Studio</b></footer>
 
 </body>
 </html>
