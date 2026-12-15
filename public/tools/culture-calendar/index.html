@@ -385,17 +385,21 @@
     gap: 10px;
   }
   .fetch-all-bar p { font-size: 13px; color: #5a4000; flex: 1; }
+  a.header-logo { text-decoration: none; transition: transform 0.15s, box-shadow 0.15s; }
+  a.header-logo:hover { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(198,2,35,0.35); }
+  .credit { text-align: center; font-size: 12px; color: #999; padding: 20px 16px 4px; letter-spacing: 0.2px; }
+  .credit b { color: #666; font-weight: 600; }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="header-logo">
+  <a class="header-logo" href="../../index.html" title="Back to all tools" aria-label="Back to all tools">
     <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <rect x="3" y="4" width="18" height="16" rx="2"/>
       <path d="M3 9h18M8 4v5M16 4v5"/>
     </svg>
-  </div>
+  </a>
   <div>
     <div class="header-title">Culture Calendar HTML Generator</div>
     <div class="header-sub">AT&amp;T Performing Arts Center — Internal Tool</div>
@@ -512,6 +516,14 @@ https://attpac.org/event/show-slug"></textarea>
           <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
           Download .html
         </button>
+        <button class="btn btn-primary btn-sm" onclick="addToEmail('Culture Calendar')" title="Save this HTML as a piece of a bigger email in the Email Builder">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Add to Email
+        </button>
+        <button class="btn btn-ghost btn-sm" disabled title="Coming soon: email this HTML to Litmus for testing">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          Send to Litmus <span style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; background:#fff3cd; color:#7a5800; padding:2px 6px; border-radius:8px; margin-left:4px;">Coming soon</span>
+        </button>
       </div>
     </div>
     <div class="card-body">
@@ -532,6 +544,8 @@ https://attpac.org/event/show-slug"></textarea>
   </div>
 
 </main>
+
+<footer class="credit">Developed by <b>Shaan.Studio</b></footer>
 
 <!-- Image picker / crop modal -->
 <div id="image-modal-backdrop" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeImageModal()">
@@ -813,7 +827,10 @@ function parseImageSrc(src) {
     };
   }
 
-  if (u.hostname.includes('imgix.net') && u.searchParams.get('w') === '622' && u.searchParams.get('h') === '350') {
+  // This tool's own imgix crops — the current size, or 622x350 from emails
+  // made before the photos were made lighter. Re-generating gives the new size.
+  const w = +u.searchParams.get('w'), h = +u.searchParams.get('h');
+  if (u.hostname.includes('imgix.net') && ((w === PHOTO_WIDTH && h === PHOTO_HEIGHT) || (w === 622 && h === 350))) {
     return {
       imgUrl: src,
       rawImgUrl: u.origin + u.pathname,
@@ -958,8 +975,17 @@ function parseEmail() {
 }
 
 // ── Image sizing ─────────────────────────────────────────────────────────────
-// Every image that ends up in the output HTML is normalized to AT&T's
-// finalized template size — 622x350 — regardless of source. AT&T's own
+// ── Photo size ── the file every show photo is loaded at. Photos are shown
+// 199px wide (desktop and phones), so 400x225 — twice that — stays sharp on
+// high-resolution screens. Higher numbers = sharper but heavier emails;
+// quality is JPEG quality, 1-100. Keep the 16:9 shape: the crop window uses
+// it. (Until Nov 2026 photos were 622x350, AT&T's original template size.)
+const PHOTO_WIDTH = 400;
+const PHOTO_HEIGHT = 225;
+const PHOTO_QUALITY = 70;
+
+// Every image that ends up in the output HTML is normalized to
+// PHOTO_WIDTH x PHOTO_HEIGHT regardless of source. AT&T's own
 // imgix-hosted photos are cropped via imgix's own params (proven pipeline,
 // keeps full quality). Everything else (any 3rd-party page) is routed
 // through wsrv.nl, a free image proxy, which fetches the source image and
@@ -979,12 +1005,12 @@ function buildDisplayImageUrl(rawUrl, crop, whiteBg) {
     u.search = '';
     u.searchParams.set('fit', 'crop');
     u.searchParams.set('crop', 'faces,entropy,center');
-    u.searchParams.set('q', '70');
+    u.searchParams.set('q', String(PHOTO_QUALITY));
     u.searchParams.set('auto', 'format');
     u.searchParams.set('or', '0');
     u.searchParams.set('fm', 'jpeg');
-    u.searchParams.set('w', '622');
-    u.searchParams.set('h', '350');
+    u.searchParams.set('w', String(PHOTO_WIDTH));
+    u.searchParams.set('h', String(PHOTO_HEIGHT));
     if (whiteBg) u.searchParams.set('bg', 'FFFFFF');
     return u.toString();
   }
@@ -992,11 +1018,11 @@ function buildDisplayImageUrl(rawUrl, crop, whiteBg) {
   const bare = rawUrl.replace(/^https?:\/\//, '');
   const params = new URLSearchParams();
   params.set('url', bare);
-  params.set('w', '622');
-  params.set('h', '350');
+  params.set('w', String(PHOTO_WIDTH));
+  params.set('h', String(PHOTO_HEIGHT));
   params.set('fit', 'cover');
   params.set('output', 'jpg');
-  params.set('q', '75');
+  params.set('q', String(PHOTO_QUALITY));
   if (crop) {
     params.set('cx', String(Math.round(crop.x)));
     params.set('cy', String(Math.round(crop.y)));
@@ -1012,43 +1038,27 @@ function buildDisplayImageUrl(rawUrl, crop, whiteBg) {
 
 // ── Image fetching (auto — bulk & single) ──────────────────────────────────
 
+// Each show is fetched on its own, so it fills in as soon as its page has
+// been read — a slow or blocked site no longer holds every other show at
+// "Fetching…" until it gives up. The server still paces requests to any one
+// site.
 async function fetchAllImages() {
   const showsToFetch = parsedShows.filter(s => s.url);
-  const urls = showsToFetch.map(s => s.url);
-  if (!urls.length) return;
+  if (!showsToFetch.length) return;
 
   const btn = document.getElementById('fetch-all-btn');
   btn.disabled = true;
-  btn.textContent = 'Fetching…';
+  let done = 0;
+  const progress = () => { btn.textContent = `Fetching… ${done}/${showsToFetch.length}`; };
+  progress();
 
-  parsedShows.forEach(s => setImgStatus(s.id, 'loading', 'Fetching…'));
-
-  try {
-    const res = await fetch(API_BASE + '/api/fetch-all-images', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ urls }),
-    });
-    const data = await res.json();
-
-    data.results.forEach(({ imageUrl, error }, i) => {
-      const show = showsToFetch[i];
-      if (!show) return;
-      if (imageUrl) {
-        const finalUrl = show.skipCrop ? imageUrl : buildDisplayImageUrl(imageUrl, null, show.whiteBg);
-        show.imgUrl = finalUrl;
-        show.rawImgUrl = imageUrl;
-        show.cropRect = null;
-        setImgStatus(show.id, 'found', '✓ Image found');
-        updateImgField(show.id, finalUrl);
-        updateThumb(show.id, finalUrl);
-      } else {
-        setImgStatus(show.id, 'missing', error || 'No image found');
-      }
-    });
-
-    generateHTML();
-  } catch (e) {
+  let serverDown = false;
+  await Promise.all(showsToFetch.map(async show => {
+    if (!(await fetchOneImage(show.id))) serverDown = true;
+    done++;
+    progress();
+  }));
+  if (serverDown) {
     setStatus('parse-status', 'Image fetch failed — make sure the server is running at localhost:3000, not opening the file directly.', 'error');
   }
 
@@ -1056,9 +1066,10 @@ async function fetchAllImages() {
   btn.innerHTML = `<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg> Fetch All Images`;
 }
 
+// Returns false if the server couldn't be reached.
 async function fetchOneImage(id) {
   const show = parsedShows.find(s => s.id === id);
-  if (!show || !show.url) return;
+  if (!show || !show.url) return true;
 
   setImgStatus(id, 'loading', 'Fetching…');
   const btn = document.getElementById('fetch-btn-' + id);
@@ -1085,8 +1096,11 @@ async function fetchOneImage(id) {
     }
   } catch (e) {
     setImgStatus(id, 'missing', 'Server error');
+    if (btn) btn.disabled = false;
+    return false;
   }
   if (btn) btn.disabled = false;
+  return true;
 }
 
 // ── Image gallery + crop modal ───────────────────────────────────────────────
@@ -1151,10 +1165,10 @@ function backToGallery() {
   renderGalleryGrid();
 }
 
-const CROP_RATIO = 622 / 350;
+const CROP_RATIO = PHOTO_WIDTH / PHOTO_HEIGHT;
 
 function startCrop(rawUrl, showId) {
-  document.getElementById('modal-title').textContent = 'Crop image (622 × 350)';
+  document.getElementById('modal-title').textContent = `Crop image (${PHOTO_WIDTH} × ${PHOTO_HEIGHT})`;
   const body = document.getElementById('modal-body');
   const backBtn = galleryState ? '<button class="btn btn-ghost btn-sm" onclick="backToGallery()">&larr; Back</button>' : '';
   body.innerHTML = `
@@ -1463,7 +1477,7 @@ function updateShow(id, field, val) {
   if (show) { show[field] = val; }
 }
 
-// Manually pasted URLs still get the default 622x350 smart crop applied
+// Manually pasted URLs still get the default PHOTO_WIDTH x PHOTO_HEIGHT smart crop applied
 // behind the scenes (same as fetched images) — the field just keeps showing
 // exactly what was typed rather than the generated proxy URL.
 function handleManualImageInput(id, raw) {
@@ -1707,5 +1721,6 @@ function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 function escAttr(s) { return (s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
 function escText(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 </script>
+<script src="../email-board.js"></script>
 </body>
 </html>

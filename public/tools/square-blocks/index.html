@@ -270,16 +270,20 @@
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
 
+  a.header-logo { text-decoration: none; transition: transform 0.15s, box-shadow 0.15s; }
+  a.header-logo:hover { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(198,2,35,0.35); }
+  .credit { text-align: center; font-size: 12px; color: #999; padding: 20px 16px 4px; letter-spacing: 0.2px; }
+  .credit b { color: #666; font-weight: 600; }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="header-logo">
+  <a class="header-logo" href="../../index.html" title="Back to all tools" aria-label="Back to all tools">
     <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <rect x="3" y="6" width="5" height="12" rx="1"/><rect x="9.5" y="6" width="5" height="12" rx="1"/><rect x="16" y="6" width="5" height="12" rx="1"/>
     </svg>
-  </div>
+  </a>
   <div>
     <div class="header-title">Square Blocks</div>
     <div class="header-sub">AT&amp;T Performing Arts Center — Internal Tool</div>
@@ -343,6 +347,14 @@ https://attpac.org/event/dallas-theater-center-reykjavik86"></textarea>
           <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
           Download .html
         </button>
+        <button class="btn btn-primary btn-sm" onclick="addToEmail('Square Blocks')" title="Save this HTML as a piece of a bigger email in the Email Builder">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Add to Email
+        </button>
+        <button class="btn btn-ghost btn-sm" disabled title="Coming soon: email this HTML to Litmus for testing">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          Send to Litmus <span style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; background:#fff3cd; color:#7a5800; padding:2px 6px; border-radius:8px; margin-left:4px;">Coming soon</span>
+        </button>
       </div>
     </div>
     <div class="card-body">
@@ -361,6 +373,8 @@ https://attpac.org/event/dallas-theater-center-reykjavik86"></textarea>
   </div>
 
 </main>
+
+<footer class="credit">Developed by <b>Shaan.Studio</b></footer>
 
 <script>
 // Image fetching needs the tool's own Node server (npm start, port 3000). If
@@ -800,5 +814,6 @@ function escHtml(s) { return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt
 function escAttr(s) { return escHtml(s).replace(/"/g, '&quot;'); }
 function escComment(s) { return (s || '').replace(/--/g, '—'); }
 </script>
+<script src="../email-board.js"></script>
 </body>
 </html>
