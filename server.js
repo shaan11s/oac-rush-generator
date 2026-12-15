@@ -721,7 +721,7 @@ async function fetchCulturalystEvent(pageUrl) {
 
   const browser = await getBrowser();
   if (!browser) throw new Error(PUBLIC_MODE
-    ? 'Culturalyst links aren\'t supported in this online demo (Culturalyst blocks automated requests). Add the show by hand with "+ Add show manually".'
+    ? 'Culturalyst links aren\'t supported in this online demo (Culturalyst blocks automated requests). Add the show\'s details by hand instead.'
     : 'Culturalyst blocks automated requests, and reading it needs Google Chrome installed.');
   const data = await withHostLimit(apiUrl, () => withTimeout(RENDER_TIMEOUT_MS, async () => {
     const page = await browser.newPage();
