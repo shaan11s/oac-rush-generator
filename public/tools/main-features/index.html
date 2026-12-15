@@ -312,7 +312,7 @@ https://attpac.org/event/dallas-theater-center-reykjavik86"></textarea>
         </button>
         <button class="btn btn-ghost btn-sm" onclick="addBlankShow()">+ Add show manually</button>
       </div>
-      <p class="section-hint">The first show goes on the left, the second on the right. Each show's photo is filled in from its event page — paste a different image link to replace it.</p>
+      <p class="section-hint">The first show goes on the left, the second on the right. Each show's photo is filled in from its event page — paste a different image link to replace it. You can also paste a whole email — the links are picked out of it. The first two links are used.</p>
       <p class="status" id="load-status"></p>
 
       <label class="field-label" for="heading-input" style="margin-top:14px;">Heading above the features</label>
@@ -408,9 +408,19 @@ function newShow(fields) {
 
 // ── Loading links ────────────────────────────────────────────────────────────
 
+// Finds every web link in pasted text — a whole email is fine — and drops
+// the brackets and punctuation emails wrap around them ("<https://…>",
+// "(https://…)", "…/show."). Each link is kept once, in the order it appears.
+function extractLinks(text) {
+  const seen = new Set();
+  return ((text || '').match(/https?:\/\/[^\s<>"'`()\[\]{}|\\^]+/gi) || [])
+    .map(u => u.replace(/[.,;:!?*]+$/, ''))
+    .filter(u => !seen.has(u) && seen.add(u));
+}
+
 async function loadLinks() {
   const input = document.getElementById('links-input');
-  let urls = input.value.split(/\s+/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s));
+  let urls = extractLinks(input.value);
   if (!urls.length) { setStatus('Paste at least one https:// event link.', 'error'); return; }
   const room = MAX_SHOWS - shows.length;
   if (room <= 0) { setStatus('There are already 2 features — remove one (×) to load another.', 'error'); return; }

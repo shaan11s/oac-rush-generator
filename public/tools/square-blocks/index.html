@@ -312,7 +312,7 @@ https://attpac.org/event/dallas-theater-center-reykjavik86"></textarea>
         </button>
         <button class="btn btn-ghost btn-sm" onclick="addBlankShow()">+ Add show manually</button>
       </div>
-      <p class="section-hint">Shows are added below in the order you paste them, three per row. Loading more links adds to the list. Images start blank — paste an image link into each show.</p>
+      <p class="section-hint">Shows are added below in the order you paste them, three per row. Loading more links adds to the list. You can also paste a whole email — the links are picked out of it. Images start blank — paste an image link into each show.</p>
       <p class="status" id="load-status"></p>
 
     </div>
@@ -404,9 +404,19 @@ function newShow(fields) {
 
 // ── Loading links ────────────────────────────────────────────────────────────
 
+// Finds every web link in pasted text — a whole email is fine — and drops
+// the brackets and punctuation emails wrap around them ("<https://…>",
+// "(https://…)", "…/show."). Each link is kept once, in the order it appears.
+function extractLinks(text) {
+  const seen = new Set();
+  return ((text || '').match(/https?:\/\/[^\s<>"'`()\[\]{}|\\^]+/gi) || [])
+    .map(u => u.replace(/[.,;:!?*]+$/, ''))
+    .filter(u => !seen.has(u) && seen.add(u));
+}
+
 async function loadLinks() {
   const input = document.getElementById('links-input');
-  const urls = input.value.split(/\s+/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s));
+  const urls = extractLinks(input.value);
   if (!urls.length) { setStatus('Paste at least one https:// event link.', 'error'); return; }
 
   const btn = document.getElementById('load-btn');

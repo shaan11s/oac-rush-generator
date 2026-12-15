@@ -311,7 +311,7 @@
         </button>
         <button class="btn btn-ghost btn-sm" onclick="startBlank()">Fill in manually</button>
       </div>
-      <p class="section-hint">The image, dates, venue and a starting blurb come from the event page. Loading another link replaces the current show.</p>
+      <p class="section-hint">The image, dates, venue and a starting blurb come from the event page. Loading another link replaces the current show. You can also paste text that contains the link — the first link in it is used.</p>
       <p class="status" id="load-status"></p>
     </div>
   </div>
@@ -400,10 +400,22 @@ function newShow(fields) {
 
 // ── Loading the link ─────────────────────────────────────────────────────────
 
+// Finds every web link in pasted text — a whole email is fine — and drops
+// the brackets and punctuation emails wrap around them ("<https://…>",
+// "(https://…)", "…/show."). Each link is kept once, in the order it appears.
+function extractLinks(text) {
+  const seen = new Set();
+  return ((text || '').match(/https?:\/\/[^\s<>"'`()\[\]{}|\\^]+/gi) || [])
+    .map(u => u.replace(/[.,;:!?*]+$/, ''))
+    .filter(u => !seen.has(u) && seen.add(u));
+}
+
 async function loadLinks() {
   const input = document.getElementById('links-input');
-  const url = input.value.trim();
-  if (!/^https?:\/\//i.test(url)) { setStatus('Paste an https:// event link.', 'error'); return; }
+  const found = extractLinks(input.value);
+  const url = found[0];
+  if (!url) { setStatus('Paste an event link (or text that contains one).', 'error'); return; }
+  input.value = url; // keep just the link that's being loaded
 
   const btn = document.getElementById('load-btn');
   btn.disabled = true;

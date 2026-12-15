@@ -308,7 +308,7 @@
     <div class="card-body">
       <label class="field-label" for="feature-input">Feature link</label>
       <input type="text" id="feature-input" placeholder="https://www.ticketdfw.com/event/here-nor-there">
-      <label class="field-label" for="events-input" style="margin-top:12px;">More Upcoming Events — one link per line</label>
+      <label class="field-label" for="events-input" style="margin-top:12px;">More Upcoming Events — links, or paste a whole email</label>
       <textarea id="events-input" rows="4" placeholder="https://www.ticketdfw.com/event/roots-nature&#10;https://www.ticketdfw.com/event/changeling"></textarea>
       <div class="btn-row">
         <button class="btn btn-primary" id="load-btn" onclick="loadLinks()">
@@ -318,7 +318,7 @@
         <button class="btn btn-ghost btn-sm" onclick="startBlankFeature()">Fill in feature manually</button>
         <button class="btn btn-ghost btn-sm" onclick="addBlankEvent()">+ Add event manually</button>
       </div>
-      <p class="section-hint">The image, presenter, dates, venue and a starting description come from each event page. A new feature link replaces the current feature; event links are added to the list.</p>
+      <p class="section-hint">The image, presenter, dates, venue and a starting description come from each event page. A new feature link replaces the current feature; event links are added to the list. Either box picks the links out of whatever you paste.</p>
       <p class="status" id="load-status"></p>
     </div>
   </div>
@@ -434,16 +434,26 @@ function sameShow(url) {
   return url.trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/$/, '');
 }
 
+// Finds every web link in pasted text — a whole email is fine — and drops
+// the brackets and punctuation emails wrap around them ("<https://…>",
+// "(https://…)", "…/show."). Each link is kept once, in the order it appears.
+function extractLinks(text) {
+  const seen = new Set();
+  return ((text || '').match(/https?:\/\/[^\s<>"'`()\[\]{}|\\^]+/gi) || [])
+    .map(u => u.replace(/[.,;:!?*]+$/, ''))
+    .filter(u => !seen.has(u) && seen.add(u));
+}
+
 async function loadLinks() {
   const featureInput = document.getElementById('feature-input');
   const eventsInput = document.getElementById('events-input');
-  const featureUrl = featureInput.value.trim();
+  const featureUrl = extractLinks(featureInput.value)[0] || '';
   // Skip event links that are already on the page — the feature (the one
   // being loaded, or the current one) or an event already in the list — so
   // loading the same links twice doesn't list each event twice.
   const loaded = new Set([featureUrl || (feature && feature.url), ...events.map(e => e.url)].filter(Boolean).map(sameShow));
   let skipped = 0;
-  const eventUrls = eventsInput.value.split(/\s+/).filter(Boolean).filter(u => {
+  const eventUrls = extractLinks(eventsInput.value).filter(u => {
     if (loaded.has(sameShow(u))) { skipped++; return false; }
     loaded.add(sameShow(u));
     return true;
@@ -454,8 +464,6 @@ async function loadLinks() {
     setStatus(skipped ? 'Those shows are already loaded.' : 'Paste a feature link, event links, or both.', skipped ? '' : 'error');
     return;
   }
-  const bad = all.find(u => !/^https?:\/\//i.test(u));
-  if (bad) { setStatus(`Not a link: ${bad}`, 'error'); return; }
 
   const btn = document.getElementById('load-btn');
   btn.disabled = true;
