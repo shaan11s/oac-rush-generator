@@ -74,8 +74,10 @@ The website runs a copy of these tools with neutral branding. Two parts:
    public mode: only the website may call it, each visitor gets a limited
    number of page fetches per 10 minutes, and the debug endpoint is off. The
    Culturalyst key is entered in Render's dashboard, never in the repo. It's
-   built from the Dockerfile, which installs Chromium so the hidden browser
-   (needed for Culturalyst) works there too. Plan: Starter (always awake).
+   a portfolio demo, so there's no Chrome on the server: Culturalyst links
+   show a "not in the demo" message (the local tool still reads them). The
+   Dockerfile is ready if that ever needs to change. Plan: Starter (always
+   awake).
 2. The pages, copied into the website repo by:
      node scripts/export-website.js <website folder> <Render server URL>
    Re-run it after changing a tool, then push the website repo.

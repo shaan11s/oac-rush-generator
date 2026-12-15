@@ -2,15 +2,19 @@
 # Render reads this file when you create a "Blueprint" from this repo. The
 # local tool (npm start) doesn't use it.
 #
-# It runs from the Dockerfile so Chromium is installed — the hidden browser
-# needs it for Culturalyst. Starter keeps the server awake (no slow first
-# load); if Chrome ever runs out of memory, move up to Standard.
+# It's a portfolio demo, so it runs as a plain Node server with no Chrome:
+# everything works except Culturalyst links (which need the hidden browser),
+# and those show a short "not in the demo" message. Starter keeps the server
+# awake (no slow first load). To add Chrome later, switch to the Dockerfile:
+#   runtime: docker
+#   dockerfilePath: ./Dockerfile
 services:
   - type: web
     name: email-tools-api
-    runtime: docker
-    dockerfilePath: ./Dockerfile
+    runtime: node
     plan: starter
+    buildCommand: npm install
+    startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: PUBLIC_MODE
