@@ -710,8 +710,11 @@ function culturalystEventId(pageUrl) {
 async function fetchCulturalystEvent(pageUrl) {
   const id = culturalystEventId(pageUrl);
   const apiUrl = `https://www.culturalyst.com/api/events/${id}`;
-  const key = process.env.CULTURALYST_API_KEY;
-  const headers = key ? { 'X-Api-Key': key } : {};
+  // Trimmed, and dropped if it still isn't a valid header value: a key pasted
+  // with a stray line break would otherwise fail every request — and the error
+  // message would repeat the key back to whoever asked.
+  const key = (process.env.CULTURALYST_API_KEY || '').trim();
+  const headers = key && /^[\x21-\x7e]+$/.test(key) ? { 'X-Api-Key': key } : {};
 
   try {
     return JSON.parse(await fetchText(apiUrl, 'application/json', headers));
