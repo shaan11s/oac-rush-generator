@@ -215,6 +215,9 @@
 
   .img-row { display: flex; gap: 6px; align-items: center; }
   .img-row input { flex: 1; }
+  .memory-hint { font-size: 12px; color: #1a7a3c; margin-top: 4px; min-height: 0; }
+  .memory-hint:empty { display: none; }
+  #memory-note a { color: var(--red); }
   .img-thumb {
     width: 64px; height: 36px;
     object-fit: cover;
@@ -318,6 +321,7 @@ https://attpac.org/event/dallas-theater-center-reykjavik86"></textarea>
       </div>
       <p class="section-hint">Shows are added below in the order you paste them, three per row. Loading more links adds to the list. You can also paste a whole email — the links are picked out of it. Images start blank: paste an image link into each show, or leave them blank and add them later. Each blank image is marked show image 1, show image 2… in the HTML, so you can search for it.</p>
       <p class="status" id="load-status"></p>
+      <p class="section-hint" id="memory-note"></p>
 
     </div>
   </div>
@@ -402,6 +406,77 @@ function setStatus(msg, type) {
   el.className = 'status' + (type ? ' ' + type : '');
 }
 
+// ── Remembered images ────────────────────────────────────────────────────────
+// Each image link you paste is saved in this browser under the show's event
+// link (and its title, as a fallback for shows added by hand). Next time the
+// same show is loaded, its image fills in by itself. Pasting a new image
+// replaces the saved one; anything not updated for 60 days is forgotten.
+const IMAGE_MEMORY_KEY = 'square-blocks-images';
+const IMAGE_MEMORY_DAYS = 60;
+
+function readImageMemory() {
+  try { return JSON.parse(localStorage.getItem(IMAGE_MEMORY_KEY)) || {}; } catch (e) { return {}; }
+}
+function writeImageMemory(mem) {
+  try { localStorage.setItem(IMAGE_MEMORY_KEY, JSON.stringify(mem)); } catch (e) {}
+}
+// Drop anything older than 60 days (runs when the page opens).
+(function pruneImageMemory() {
+  const mem = readImageMemory();
+  const cutoff = Date.now() - IMAGE_MEMORY_DAYS * 24 * 60 * 60 * 1000;
+  for (const k of Object.keys(mem)) if (!mem[k] || !(mem[k].savedAt > cutoff)) delete mem[k];
+  writeImageMemory(mem);
+})();
+
+// The same event page can show up as http/https, with or without www,
+// trailing slashes or tracking parameters; those all count as one show.
+function memoryKeys(show) {
+  const keys = [];
+  try {
+    const u = new URL(show.url);
+    keys.push('url:' + u.hostname.replace(/^www\./, '').toLowerCase() + u.pathname.replace(/\/+$/, '').toLowerCase());
+  } catch (e) {}
+  const title = (show.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (title) keys.push('title:' + title);
+  return keys;
+}
+function recallImage(show) {
+  const mem = readImageMemory();
+  for (const k of memoryKeys(show)) if (mem[k] && mem[k].img) return mem[k];
+  return null;
+}
+function rememberImage(show) {
+  if (!show.imgUrl) return;
+  const mem = readImageMemory();
+  for (const k of memoryKeys(show)) mem[k] = { img: show.imgUrl, savedAt: Date.now() };
+  writeImageMemory(mem);
+}
+function rememberedCount() {
+  return new Set(Object.values(readImageMemory()).map(v => v.img)).size;
+}
+function forgetImages() {
+  if (!confirm('Forget every image this tool has remembered on this computer?')) return;
+  writeImageMemory({});
+  updateMemoryNote();
+}
+function updateMemoryNote() {
+  const el = document.getElementById('memory-note');
+  if (!el) return;
+  const n = rememberedCount();
+  el.innerHTML = n
+    ? `${n} show image${n > 1 ? 's' : ''} remembered on this computer (kept 60 days). <a href="#" onclick="forgetImages(); return false;">Forget them</a>`
+    : 'Images you paste are remembered on this computer for 60 days and filled in next time.';
+}
+// Fill a show's image from memory if it doesn't have one yet.
+function applyRememberedImage(show) {
+  if (show.imgUrl) return false;
+  const hit = recallImage(show);
+  if (!hit) return false;
+  show.imgUrl = hit.img;
+  show.imgFromMemory = hit.savedAt;
+  return true;
+}
+
 function newShow(fields) {
   return {
     id: ++showCounter,
@@ -449,6 +524,7 @@ async function loadLinks() {
   }));
 
   const failed = [];
+  let remembered = 0;
   results.forEach(({ url, data, error }) => {
     if (error) { failed.push({ url, error }); return; }
     shows.push(newShow({
@@ -457,8 +533,9 @@ async function loadLinks() {
       title: data.title,
       ...splitDates(data.dates), // squares keep the year ("Oct 7, 2026")
       venue: data.venue,
-      imgAlt: data.title,  // image starts blank — pasted in by hand
+      imgAlt: data.title,  // image starts blank — pasted in by hand, or remembered
     }));
+    if (applyRememberedImage(shows[shows.length - 1])) remembered++;
   });
 
   btn.disabled = false;
@@ -467,7 +544,8 @@ async function loadLinks() {
 
   const loaded = results.length - failed.length;
   if (!failed.length) {
-    setStatus(`✓ Loaded ${loaded} show${loaded > 1 ? 's' : ''}. Check the details below and paste in an image link for each show.`, 'success');
+    const need = loaded - remembered;
+    setStatus(`✓ Loaded ${loaded} show${loaded > 1 ? 's' : ''}.${remembered ? ` ${remembered === loaded ? 'All' : remembered} image${remembered > 1 ? 's' : ''} filled in from last time.` : ''}${need ? ` Paste in an image link for ${remembered ? 'the other' : 'each'} show${need > 1 || !remembered ? 's' : ''}.` : ''}`, 'success');
     input.value = '';
   } else {
     // Keep the failed links in the box so they can be fixed and retried.
@@ -549,8 +627,9 @@ function makeShowCard(show, i) {
         <label class="field-label">Image URL</label>
         <div class="img-row">
           <img class="img-thumb" id="img-thumb-${show.id}" alt="" ${show.imgUrl ? `src="${escAttr(show.imgUrl)}"` : ''}>
-          <input type="text" value="${escAttr(show.imgUrl)}" placeholder="Paste an image URL" oninput="updateImage(${show.id}, this.value)">
+          <input type="text" id="img-input-${show.id}" value="${escAttr(show.imgUrl)}" placeholder="Paste an image URL" oninput="updateImage(${show.id}, this.value)">
         </div>
+        <p class="memory-hint" id="img-note-${show.id}">${show.imgFromMemory ? memoryHint(show.imgFromMemory) : ''}</p>
       </div>
     </div>`;
   return card;
@@ -561,15 +640,31 @@ function updateShow(id, key, value) {
   if (!show) return;
   show[key] = value;
   if (key === 'title') document.getElementById('show-name-' + id).textContent = value || 'Untitled';
+  if ((key === 'url' || key === 'title') && applyRememberedImage(show)) showImageInCard(show);
   generateHTML();
+}
+
+function memoryHint(savedAt) {
+  const d = new Date(savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return `↺ Image from last time (saved ${d}). Paste a new link to replace it.`;
+}
+function showImageInCard(show) {
+  const input = document.getElementById('img-input-' + show.id);
+  const thumb = document.getElementById('img-thumb-' + show.id);
+  const note = document.getElementById('img-note-' + show.id);
+  if (input) input.value = show.imgUrl;
+  if (thumb) { if (show.imgUrl) thumb.src = show.imgUrl; else thumb.removeAttribute('src'); }
+  if (note) note.textContent = show.imgFromMemory ? memoryHint(show.imgFromMemory) : '';
 }
 
 function updateImage(id, raw) {
   const show = shows.find(s => s.id === id);
   if (!show) return;
   show.imgUrl = raw.trim(); // used exactly as pasted
-  const thumb = document.getElementById('img-thumb-' + id);
-  if (show.imgUrl) thumb.src = show.imgUrl; else thumb.removeAttribute('src');
+  show.imgFromMemory = null;
+  rememberImage(show); // a new image replaces the saved one for this show
+  showImageInCard(show);
+  updateMemoryNote();
   generateHTML();
 }
 
@@ -874,6 +969,7 @@ function downloadHTML() {
 function escHtml(s) { return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function escAttr(s) { return escHtml(s).replace(/"/g, '&quot;'); }
 function escComment(s) { return (s || '').replace(/--/g, '—'); }
+updateMemoryNote();
 </script>
 <script src="../email-board.js"></script>
 </body>
