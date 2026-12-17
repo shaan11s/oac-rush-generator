@@ -519,8 +519,8 @@ function updateImage(raw) {
 // SOuLOS: Celestia"): one grey (#bfc4c6) row with the image on the left
 // (450px column, 410px image) and the text on the right (225px column): a
 // 15px bold title, a blank line, the summary, a blank line, then a red bold
-// underlined "Learn More >" link. Side by side on desktop, stacked (image
-// first) on phones:
+// underlined "Learn More >" link. Side by side on desktop, the image and
+// text centered on each other top to bottom; stacked (image first) on phones:
 // - Gmail ignores <style> in the email body, so each column's own style does
 //   it (the "Fab Four" technique): calc() is hugely negative in a container
 //   wider than STACK_BELOW, so min-width (the desktop width) wins, and hugely
@@ -534,11 +534,11 @@ const STACK_BELOW = 600;
 const TABLE_STYLE = '-ms-text-size-adjust: auto; -webkit-text-size-adjust: 100%; border-collapse: collapse; font-size: 14px; min-width: 100%; mso-table-lspace: 0pt; mso-table-rspace: 0pt;';
 const IMG_COL = '66.6%', TEXT_COL = '33.3%'; // 450px and 225px of 675
 function stackingColumn(width) {
-  return `display: inline-block; vertical-align: top; width: ${width}; min-width: ${width}; max-width: 100%; width: calc(${STACK_BELOW * STACK_BELOW}px - ${STACK_BELOW}00%);`;
+  return `display: inline-block; vertical-align: middle; width: ${width}; min-width: ${width}; max-width: 100%; width: calc(${STACK_BELOW * STACK_BELOW}px - ${STACK_BELOW}00%);`;
 }
 const MOBILE_STYLE = `<style data-ac-keep="true">
 .bl-img { width: ${IMG_COL} !important; } .bl-text { width: ${TEXT_COL} !important; }
-@media only screen and (max-width: ${STACK_BELOW}px) { .bl-img, .bl-text { width: 100% !important; } .bl-img img { width: 100% !important; max-width: 100% !important; height: auto !important; } }
+@media only screen and (max-width: ${STACK_BELOW}px) { .bl-img, .bl-text { width: 100% !important; } .bl-img td { padding-bottom: 0 !important; } .bl-img img { width: 100% !important; max-width: 100% !important; height: auto !important; } }
 </style>`;
 
 function textInner() {
@@ -555,7 +555,7 @@ function buildBlocks() {
   const imgCol = `<div class="bl-img" style="${stackingColumn(IMG_COL)}">
 <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
 <tr style="mso-line-height-rule: exactly;">
-<td class="image-td" align="center" valign="top" bgcolor="${GREY}" style="mso-line-height-rule: exactly; background-color: ${GREY}; padding: 10px 20px 0 20px;"><a href="${url}" style="margin: 0; outline: none; padding: 0; color: #c60223; display: block;">${img}</a></td>
+<td class="image-td" align="center" valign="top" bgcolor="${GREY}" style="mso-line-height-rule: exactly; background-color: ${GREY}; padding: 10px 20px;"><a href="${url}" style="margin: 0; outline: none; padding: 0; color: #c60223; display: block;">${img}</a></td>
 </tr>
 </table>
 </div>`;
@@ -576,7 +576,7 @@ ${textInner()}
   return `<tr id="layout-row${BASE_ID}" class="layout layout-row clear-this " style="mso-line-height-rule: exactly;">
 <td id="layout-row-padding${BASE_ID}" valign="top" bgcolor="${GREY}" style="mso-line-height-rule: exactly; background-color: ${GREY}; font-size: 0; text-align: left; padding: 0;">
 ${MOBILE_STYLE}
-<div style="font-size: 0; text-align: left; padding: 0; background-color: ${GREY};"><!--[if mso]><table role="presentation" width="675" cellpadding="0" cellspacing="0" border="0" bgcolor="${GREY}"><tr><td valign="top" width="450"><![endif]-->${imgCol}<!--[if mso]></td><td valign="top" width="225"><![endif]-->${textCol}<!--[if mso]></td></tr></table><![endif]--></div></td>
+<div style="font-size: 0; text-align: left; padding: 0; background-color: ${GREY};"><!--[if mso]><table role="presentation" width="675" cellpadding="0" cellspacing="0" border="0" bgcolor="${GREY}"><tr><td valign="middle" width="450"><![endif]-->${imgCol}<!--[if mso]></td><td valign="middle" width="225"><![endif]-->${textCol}<!--[if mso]></td></tr></table><![endif]--></div></td>
 </tr>`;
 }
 
