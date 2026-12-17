@@ -611,9 +611,26 @@ function textBlock(show) {
     show.extra && { text: show.extra, bold: false },
     show.venue && { text: show.venue, bold: false },
   ].filter(Boolean);
-  const spans = lines.map((l, i) =>
-    `<span style="${l.bold ? SPAN_BOLD : SPAN_NORMAL}" class="">${escHtml(l.text)}${i === lines.length - 1 ? '<br>' : ''}</span>`);
-  return spans.join('\n<br style="" class="">') + '\n<br>';
+  const spans = lines.map(l =>
+    `<span style="${l.bold ? SPAN_BOLD : SPAN_NORMAL}" class="">${escHtml(l.text)}</span>`);
+  // No line break after the last line: it would leave empty space at the
+  // bottom of the grey box.
+  return spans.join('\n<br style="" class="">');
+}
+
+// Every square in a row gets the same text-box height (the tallest one's), so
+// the grey boxes end together and the buttons line up. Heights are measured
+// in the browser at the email's text width and font.
+const TEXT_WIDTH = 184; // the text cell is 185px; measured a hair narrower to be safe
+let measureBox = null;
+function textHeight(show) {
+  if (!measureBox) {
+    measureBox = document.createElement('div');
+    measureBox.style.cssText = `position: absolute; left: -9999px; top: 0; width: ${TEXT_WIDTH}px; font-family: arial; font-size: 12px; line-height: 1.4; visibility: hidden;`;
+    document.body.appendChild(measureBox);
+  }
+  measureBox.innerHTML = textBlock(show);
+  return Math.ceil(measureBox.offsetHeight);
 }
 
 // A show with no image gets a numbered placeholder, so you can Ctrl+F
@@ -622,7 +639,7 @@ function imagePlaceholder(show) {
   return `show image ${shows.indexOf(show) + 1}`;
 }
 
-function square(show, id) {
+function square(show, id, textH) {
   const url = escAttr(show.url || '#');
   const cta = show.cta || DEFAULT_CTA;
   return `<table cellpadding="0" cellspacing="0" border="0" class="layout layout-table " width="225" style="${TABLE_STYLE}">
@@ -646,7 +663,7 @@ function square(show, id) {
 <td id="layout-row-padding${id + 2}" valign="top" style="mso-line-height-rule: exactly; background-color: #bfc4c6; padding: 10px;">
 <table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
 <tr style="mso-line-height-rule: exactly;">
-<td id="text_div${id + 4}" class="td_text td_block" valign="top" align="left" width="185" style="line-height: 140%; mso-line-height-rule: exactly; margin: 0; outline: none; padding: 0; color: inherit; font-size: 12px; font-weight: inherit; line-height: 1.4; text-decoration: inherit; font-family: arial;">
+<td id="text_div${id + 4}" class="td_text td_block" valign="top" align="left" width="185" height="${textH}" style="height: ${textH}px; line-height: 140%; mso-line-height-rule: exactly; margin: 0; outline: none; padding: 0; color: inherit; font-size: 12px; font-weight: inherit; line-height: 1.4; text-decoration: inherit; font-family: arial;">
 <div style="line-height: 140%; margin: 0; outline: none; padding: 0; color: inherit; font-size: 12px; font-weight: inherit; line-height: 1.4; text-decoration: inherit; mso-line-height-rule: exactly;" class="" data-line-height="1.4">
 <div style="margin: 0; outline: none; padding: 0; color: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; text-decoration: inherit; text-align: left;" class=""></div>${textBlock(show)}
 </div><!--[if (gte mso 12)&(lte mso 15) ]>
@@ -679,10 +696,10 @@ function square(show, id) {
 }
 
 // One 225px column: a square, or an empty table if there's no show for it.
-function column(show, rId, k) {
+function column(show, rId, k, textH) {
   const id = rId + (k + 1) * 10;
   const inner = show
-    ? square(show, id)
+    ? square(show, id, textH)
     : `<table cellpadding="0" cellspacing="0" border="0" class="layout layout-table " width="225" style="${TABLE_STYLE}"></table>`;
   return `<td id="layout_table_sb${rId}_c${k}" valign="top" width="225" style="mso-line-height-rule: exactly;">
 ${inner}</td>`;
@@ -691,20 +708,21 @@ ${inner}</td>`;
 function squareRow(rowShows, r) {
   const id = rowId(r);
   const names = rowShows.map(s => escComment(s.title || s.presenter || 'Untitled')).join(' | ');
+  const textH = Math.max(...rowShows.map(textHeight)) + 2;
   return `<!-- Row ${r + 1}: ${names} -->
 <tr id="layout-row${id}" class="layout layout-row clear-this " style="mso-line-height-rule: exactly;">
 <td id="layout-row-padding${id}" valign="top" style="mso-line-height-rule: exactly;">
 <table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
 <tr style="mso-line-height-rule: exactly;">
-${column(rowShows[0], id, 0)}
+${column(rowShows[0], id, 0, textH)}
 <td id="layout_table_sb${id}_pair" valign="top" width="450" style="mso-line-height-rule: exactly;">
 <table cellpadding="0" cellspacing="0" border="0" class="layout layout-table " width="450" style="${TABLE_STYLE}">
 <tr id="layout-row${id + 1}" class="layout layout-row clear-this " style="mso-line-height-rule: exactly;">
 <td id="layout-row-padding${id + 1}" valign="top" style="mso-line-height-rule: exactly;">
 <table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
 <tr style="mso-line-height-rule: exactly;">
-${column(rowShows[1], id, 1)}
-${column(rowShows[2], id, 2)}
+${column(rowShows[1], id, 1, textH)}
+${column(rowShows[2], id, 2, textH)}
 </tr>
 </table></td>
 </tr>
