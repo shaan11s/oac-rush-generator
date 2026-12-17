@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resident Companies — AT&T PAC</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #c60223;
+    --red-dark: #a0011c;
+    --gray-50: #f8f8f8;
+    --gray-100: #f0f0f0;
+    --gray-200: #e0e0e0;
+    --gray-400: #aaaaaa;
+    --gray-600: #666666;
+    --gray-800: #222222;
+    --green: #1a7a3c;
+    --font: 'Segoe UI', system-ui, sans-serif;
+    --mono: 'Consolas', 'Courier New', monospace;
+    --radius: 6px;
+    --radius-lg: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  body {
+    font-family: var(--font);
+    background: #f4f3f0;
+    color: var(--gray-800);
+    min-height: 100vh;
+    padding: 0 0 24px; /* matches the output card's bottom gap so it never slides under the header */
+  }
+
+  header {
+    background: #1a1a1a;
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 3px solid var(--red);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-logo {
+    width: 40px; height: 40px;
+    background: var(--red);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .header-logo svg { width: 22px; height: 22px; }
+  .header-title { color: #fff; font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-sub { color: #888; font-size: 13px; margin-top: 1px; }
+  .header-home {
+    margin-left: auto;
+    color: #bbb; font-size: 13px; font-weight: 500;
+    text-decoration: none;
+    padding: 6px 12px;
+    border: 1px solid #444; border-radius: var(--radius);
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .header-home:hover { color: #fff; border-color: var(--red); }
+
+  /* Steps 1 + 2 stacked on the left; generated HTML on the right, pinned
+     below the sticky header so it stays in view while the left side scrolls. */
+  main {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 32px 24px 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .left-col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .output-card {
+    position: sticky;
+    top: 104px;
+    height: calc(100vh - 128px);
+    min-height: 420px;
+    display: flex;
+    flex-direction: column;
+  }
+  .output-card .card-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .output-card .tab-panel.active { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #html-output { flex: 1; min-height: 0; resize: none; }
+  #preview-wrap { flex: 1; min-height: 0; }
+  @media (max-width: 1000px) {
+    main { grid-template-columns: 1fr; }
+    .output-card { position: static; height: auto; min-height: 0; }
+    #html-output { height: 340px; flex: none; resize: vertical; }
+    #preview-wrap { height: 70vh; flex: none; }
+  }
+  @media (max-width: 720px) {
+    header { padding: 14px 20px; }
+  }
+
+  .card {
+    background: #fff;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--gray-100);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-header h2 { font-size: 14px; font-weight: 600; color: var(--gray-800); }
+  .step-badge {
+    width: 22px; height: 22px;
+    background: var(--red); color: #fff;
+    border-radius: 50%;
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .card-body { padding: 16px 18px; }
+
+  textarea, input[type="text"] {
+    width: 100%;
+    font-family: var(--font);
+    font-size: 13px;
+    color: var(--gray-800);
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    line-height: 1.55;
+    resize: vertical;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+  }
+  textarea:focus, input[type="text"]:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(198,2,35,0.1);
+    background: #fff;
+  }
+  textarea.mono { font-family: var(--mono); font-size: 11.5px; }
+
+  label.field-label {
+    display: block;
+    font-size: 11px; font-weight: 600;
+    color: var(--gray-600);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 5px;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px;
+    font-size: 13px; font-weight: 600; font-family: var(--font);
+    border-radius: var(--radius);
+    cursor: pointer;
+    border: none;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--red); color: #fff; }
+  .btn-primary:hover { background: var(--red-dark); }
+  .btn-secondary { background: var(--gray-100); color: var(--gray-800); border: 1px solid var(--gray-200); }
+  .btn-secondary:hover { background: var(--gray-200); }
+  .btn-ghost { background: transparent; color: var(--gray-600); border: 1px solid var(--gray-200); }
+  .btn-ghost:hover { background: var(--gray-50); color: var(--gray-800); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .status { font-size: 13px; color: var(--gray-600); margin-top: 8px; min-height: 20px; }
+  .status.error { color: var(--red); }
+  .status.success { color: var(--green); }
+  .section-hint { font-size: 12px; color: var(--gray-400); margin-top: 6px; }
+
+  /* ── Show cards ── */
+  #shows-container {
+    max-height: 70vh;
+    overflow-y: auto;
+    padding-right: 4px;
+    overscroll-behavior: contain;
+  }
+  .show-list { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+  .show-card { border: 1px solid var(--gray-200); border-radius: var(--radius); overflow: hidden; }
+  .show-card-head {
+    background: #1a1a1a;
+    padding: 8px 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .show-num {
+    background: var(--red); color: #fff;
+    border-radius: 10px;
+    font-size: 10px; font-weight: 700;
+    padding: 2px 8px;
+  }
+  .show-card-head .show-name { color: #ccc; font-size: 12px; font-weight: 500; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .head-btn {
+    background: none; border: none; color: #888; cursor: pointer;
+    font-size: 14px; line-height: 1; padding: 2px 5px; border-radius: 3px;
+  }
+  .head-btn:hover:not(:disabled) { color: #fff; background: #333; }
+  .head-btn:disabled { opacity: 0.3; cursor: default; }
+  .show-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px;
+    background: var(--gray-50);
+  }
+  .show-fields .field-full { grid-column: 1 / -1; }
+  @media (max-width: 560px) { .show-fields { grid-template-columns: 1fr; } }
+
+  .img-row { display: flex; gap: 6px; align-items: center; }
+  .img-row input { flex: 1; }
+  .memory-hint { font-size: 12px; color: #1a7a3c; margin-top: 4px; min-height: 0; }
+  .memory-hint:empty { display: none; }
+  #memory-note a { color: var(--red); }
+  .img-thumb {
+    width: 64px; height: 36px;
+    object-fit: cover;
+    border-radius: 3px;
+    border: 1px solid var(--gray-200);
+    background: var(--gray-200);
+    flex-shrink: 0;
+  }
+
+  .add-show {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; padding: 14px;
+    border: 1.5px dashed var(--gray-200); border-radius: var(--radius); background: transparent;
+    color: var(--gray-600); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .add-show:hover { border-color: var(--red); color: var(--red); background: var(--gray-50); }
+  .add-show .plus { font-size: 18px; line-height: 1; }
+  .empty-state {
+    text-align: center; padding: 32px 16px;
+    color: var(--gray-400); font-size: 13px;
+  }
+
+  /* ── Output ── */
+  #html-output {
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.6;
+    background: #f6f6fa;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 12px;
+    width: 100%;
+    outline: none;
+    color: #334;
+  }
+  /* The preview renders the blocks at their real 675px email width inside
+     a scaled-down frame, so they fit the panel without reflowing. */
+  #preview-wrap {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    background: #fff;
+  }
+  #preview-frame {
+    position: absolute; top: 0; left: 0;
+    border: none;
+    background: #fff;
+    transform-origin: top left;
+  }
+
+  .tab-bar { display: flex; gap: 0; border-bottom: 1px solid var(--gray-200); margin-bottom: 12px; align-items: flex-end; }
+  .tab {
+    padding: 8px 16px; font-size: 13px; font-weight: 500;
+    color: var(--gray-600); cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+    user-select: none;
+  }
+  .tab.active { color: var(--red); border-bottom-color: var(--red); }
+  .view-toggle { margin-left: auto; margin-bottom: 6px; display: flex; border: 1px solid var(--gray-200); border-radius: var(--radius); overflow: hidden; visibility: hidden; }
+  .view-toggle button { font: 600 12px var(--font); padding: 5px 12px; border: none; background: #fff; color: var(--gray-600); cursor: pointer; }
+  .view-toggle button.active { background: var(--gray-800); color: #fff; }
+  #phone-note { display: none; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  a.header-logo { text-decoration: none; transition: transform 0.15s, box-shadow 0.15s; }
+  a.header-logo:hover { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(198,2,35,0.35); }
+  .credit { text-align: center; font-size: 12px; color: #999; padding: 20px 16px 4px; letter-spacing: 0.2px; }
+  .credit b { color: #666; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="header-logo" href="../../index.html" title="Back to all tools" aria-label="Back to all tools">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="6" width="5" height="12" rx="1"/><rect x="9.5" y="6" width="5" height="12" rx="1"/><rect x="16" y="6" width="5" height="12" rx="1"/>
+    </svg>
+  </a>
+  <div>
+    <div class="header-title">Resident Companies</div>
+    <div class="header-sub">AT&amp;T Performing Arts Center — Internal Tool</div>
+  </div>
+  <a class="header-home" href="../../index.html">&larr; All tools</a>
+</header>
+
+<main>
+
+  <div class="left-col">
+  <!-- Step 1 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="step-badge">1</div>
+      <h2>Add Shows</h2>
+    </div>
+    <div class="card-body">
+      <label class="field-label" for="links-input">Event links</label>
+      <textarea id="links-input" rows="4" placeholder="Paste one or more attpac.org event links, one per line:
+
+https://attpac.org/event/dallas-theater-center-a-christmas-carol"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="load-btn" onclick="loadLinks()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+          Load Shows
+        </button>
+        <label class="btn btn-ghost btn-sm" style="cursor:pointer;" title="Open HTML this tool made earlier to keep editing it">
+          Open saved HTML…
+          <input type="file" id="html-file-input" accept=".html,.htm,.txt" autocomplete="off" style="display:none;" onchange="handleHtmlFile(this.files[0])">
+        </label>
+      </div>
+      <p class="section-hint">One show per resident company, in the order you paste them: three on the top row, and the rest centered on the row below. Leave out any company without an upcoming show. Images start blank (they're 140px wide): paste an image link into each show, or search the HTML for show image 1, show image 2… later.</p>
+      <p class="section-hint">To pick up where you left off, use <strong>Open saved HTML…</strong> on a file you downloaded here (or paste that HTML into the box and press Load Shows). Its shows come back as cards you can edit.</p>
+      <p class="status" id="load-status"></p>
+      <p class="section-hint" id="memory-note"></p>
+
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="step-badge">2</div>
+      <h2>Review Shows</h2>
+      <button class="btn btn-ghost btn-sm" id="clear-btn" style="margin-left:auto; display:none;" onclick="clearShows()">Clear all</button>
+    </div>
+    <div class="card-body">
+      <div id="shows-container">
+        <div class="empty-state">Loaded shows will appear here.</div>
+      </div>
+      <button class="add-show" onclick="addBlankShow()" title="Add an empty show and fill it in yourself"><span class="plus">+</span> Add a blank show</button>
+    </div>
+  </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="card output-card">
+    <div class="card-header">
+      <div class="step-badge">3</div>
+      <h2>Generated HTML</h2>
+      <div style="margin-left:auto; display:flex; gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="copyHTML()" id="copy-btn">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          Copy HTML
+        </button>
+        <button class="btn btn-ghost btn-sm" onclick="downloadHTML()">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Download .html
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="addToEmail('Resident Companies')" title="Save this HTML as a piece of a bigger email in the Email Builder">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Add to Email
+        </button>
+        <button class="btn btn-ghost btn-sm" disabled title="Coming soon: email this HTML to Litmus for testing">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          Send to Litmus <span style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; background:#fff3cd; color:#7a5800; padding:2px 6px; border-radius:8px; margin-left:4px;">Coming soon</span>
+        </button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tab-bar">
+        <div class="tab active" onclick="switchTab('code', this)">HTML Code</div>
+        <div class="tab" onclick="switchTab('preview', this)">Preview</div>
+        <div class="view-toggle" id="view-toggle">
+          <button class="active" data-view="desktop" onclick="setView('desktop')">Desktop</button>
+          <button data-view="phone" onclick="setView('phone')">Phone</button>
+        </div>
+      </div>
+      <div id="tab-code" class="tab-panel active">
+        <textarea id="html-output" class="mono" readonly placeholder="HTML will appear here after loading shows..."></textarea>
+        <p class="section-hint" id="output-hint"></p>
+      </div>
+      <div id="tab-preview" class="tab-panel">
+        <div id="preview-wrap"><iframe id="preview-frame" title="Email preview"></iframe></div>
+        <p class="section-hint" id="phone-note">Phone width (390px): the shows stack one per line.</p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="credit">Developed by <b>Shaan.Studio</b></footer>
+
+<script>
+// Image fetching needs the tool's own Node server (npm start, port 3000). If
+// the page was opened some other way — VS Code Live Server, or the file
+// directly — send those requests to port 3000 instead of the current origin.
+const API_BASE = location.protocol.startsWith('http') && location.port === '3000' ? '' : 'http://localhost:3000';
+
+const DEFAULT_CTA = 'Details';
+
+let shows = [];
+let showCounter = 0;
+
+function setStatus(msg, type) {
+  const el = document.getElementById('load-status');
+  el.textContent = msg;
+  el.className = 'status' + (type ? ' ' + type : '');
+}
+
+// ── Remembered images ────────────────────────────────────────────────────────
+// Each image link you paste is saved in this browser under the show's event
+// link (and its title, as a fallback for shows added by hand). Next time the
+// same show is loaded, its image fills in by itself. Pasting a new image
+// replaces the saved one; anything not updated for 60 days is forgotten.
+const IMAGE_MEMORY_KEY = 'resident-companies-images';
+const IMAGE_MEMORY_DAYS = 60;
+
+function readImageMemory() {
+  try { return JSON.parse(localStorage.getItem(IMAGE_MEMORY_KEY)) || {}; } catch (e) { return {}; }
+}
+function writeImageMemory(mem) {
+  try { localStorage.setItem(IMAGE_MEMORY_KEY, JSON.stringify(mem)); } catch (e) {}
+}
+// Drop anything older than 60 days (runs when the page opens).
+(function pruneImageMemory() {
+  const mem = readImageMemory();
+  const cutoff = Date.now() - IMAGE_MEMORY_DAYS * 24 * 60 * 60 * 1000;
+  for (const k of Object.keys(mem)) if (!mem[k] || !(mem[k].savedAt > cutoff)) delete mem[k];
+  writeImageMemory(mem);
+})();
+
+// The same event page can show up as http/https, with or without www,
+// trailing slashes or tracking parameters; those all count as one show.
+function memoryKeys(show) {
+  const keys = [];
+  try {
+    const u = new URL(show.url);
+    keys.push('url:' + u.hostname.replace(/^www\./, '').toLowerCase() + u.pathname.replace(/\/+$/, '').toLowerCase());
+  } catch (e) {}
+  const title = (show.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (title) keys.push('title:' + title);
+  return keys;
+}
+function recallImage(show) {
+  const mem = readImageMemory();
+  for (const k of memoryKeys(show)) if (mem[k] && mem[k].img) return mem[k];
+  return null;
+}
+function rememberImage(show) {
+  if (!show.imgUrl) return;
+  const mem = readImageMemory();
+  for (const k of memoryKeys(show)) mem[k] = { img: show.imgUrl, savedAt: Date.now() };
+  writeImageMemory(mem);
+}
+function rememberedCount() {
+  return new Set(Object.values(readImageMemory()).map(v => v.img)).size;
+}
+function forgetImages() {
+  if (!confirm('Forget every image this tool has remembered on this computer?')) return;
+  writeImageMemory({});
+  updateMemoryNote();
+}
+function updateMemoryNote() {
+  const el = document.getElementById('memory-note');
+  if (!el) return;
+  const n = rememberedCount();
+  el.innerHTML = n
+    ? `${n} show image${n > 1 ? 's' : ''} remembered on this computer (kept 60 days). <a href="#" onclick="forgetImages(); return false;">Forget them</a>`
+    : 'Images you paste are remembered on this computer for 60 days and filled in next time.';
+}
+// Fill a show's image from memory if it doesn't have one yet.
+function applyRememberedImage(show) {
+  if (show.imgUrl) return false;
+  const hit = recallImage(show);
+  if (!hit) return false;
+  show.imgUrl = hit.img;
+  show.imgFromMemory = hit.savedAt;
+  return true;
+}
+
+function newShow(fields) {
+  return {
+    id: ++showCounter,
+    url: '', presenter: '', title: '', dates: '', extra: '', venue: '',
+    cta: DEFAULT_CTA, imgUrl: '', imgAlt: '',
+    ...fields,
+  };
+}
+
+// ── Loading links ────────────────────────────────────────────────────────────
+
+// Finds every web link in pasted text — a whole email is fine — and drops
+// the brackets and punctuation emails wrap around them ("<https://…>",
+// "(https://…)", "…/show."). Each link is kept once, in the order it appears.
+function extractLinks(text) {
+  const seen = new Set();
+  return ((text || '').match(/https?:\/\/[^\s<>"'`()\[\]{}|\\^]+/gi) || [])
+    .map(u => u.replace(/[.,;:!?*]+$/, ''))
+    .filter(u => !seen.has(u) && seen.add(u));
+}
+
+async function loadLinks() {
+  const input = document.getElementById('links-input');
+  if (looksLikeSavedHTML(input.value)) { importHTML(input.value, 'from the pasted HTML') && (input.value = ''); return; }
+  const urls = extractLinks(input.value);
+  if (!urls.length) { setStatus('Paste at least one https:// event link.', 'error'); return; }
+
+  const btn = document.getElementById('load-btn');
+  btn.disabled = true;
+  setStatus(`Loading ${urls.length} show${urls.length > 1 ? 's' : ''}…`);
+
+  const results = await Promise.all(urls.map(async url => {
+    try {
+      const res = await fetch(API_BASE + '/api/event-details', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not read that page.');
+      return { url, data };
+    } catch (e) {
+      const msg = e instanceof TypeError ? 'Could not reach the tool server — make sure it is running (npm start).' : e.message;
+      return { url, error: msg };
+    }
+  }));
+
+  const failed = [];
+  let remembered = 0;
+  results.forEach(({ url, data, error }) => {
+    if (error) { failed.push({ url, error }); return; }
+    shows.push(newShow({
+      url,
+      presenter: data.presenter,
+      title: data.title,
+      dates: data.dates,
+      imgAlt: data.title,  // image starts blank — pasted in by hand, or remembered
+    }));
+    if (applyRememberedImage(shows[shows.length - 1])) remembered++;
+  });
+
+  btn.disabled = false;
+  renderShows();
+  generateHTML();
+
+  const loaded = results.length - failed.length;
+  if (!failed.length) {
+    const need = loaded - remembered;
+    setStatus(`✓ Loaded ${loaded} show${loaded > 1 ? 's' : ''}.${remembered ? ` ${remembered === loaded ? 'All' : remembered} image${remembered > 1 ? 's' : ''} filled in from last time.` : ''}${need ? ` Paste in an image link for ${remembered ? 'the other' : 'each'} show${need > 1 || !remembered ? 's' : ''}.` : ''}`, 'success');
+    input.value = '';
+  } else {
+    // Keep the failed links in the box so they can be fixed and retried.
+    input.value = failed.map(f => f.url).join('\n');
+    setStatus(`${loaded ? `✓ Loaded ${loaded}. ` : ''}${failed.length} link${failed.length > 1 ? 's' : ''} failed (left in the box above): ${failed.map(f => f.error).join(' / ')}`, 'error');
+  }
+}
+
+// ── Opening saved HTML ───────────────────────────────────────────────────────
+
+// HTML this tool made earlier (downloaded or copied) can be loaded back in as
+// show cards and edited again. A whole sent newsletter works too: only the
+// Resident Companies shows are picked out of it.
+function looksLikeSavedHTML(text) {
+  return /id="text_div\d+"|class="rc-col"/.test(text || '');
+}
+
+async function handleHtmlFile(file) {
+  if (!file) return;
+  importHTML(await file.text(), `from "${file.name}"`);
+  document.getElementById('html-file-input').value = ''; // so the same file can be opened again
+}
+
+// A show is found by its text cell: this tool marks it class="rc-text"; in
+// an older newsletter it's a centered text cell with a bold title, followed
+// by the "Details" link. Its image is the closest one above it.
+function importHTML(html, sourceLabel) {
+  // Copied output is a run of bare <tr> rows, and the HTML parser drops
+  // <tr>/<td> tags that aren't inside a <table>, so wrap it when a <tr> comes first.
+  const firstTr = html.search(/<tr[\s>]/i);
+  const firstTable = html.search(/<table[\s>]/i);
+  const needsWrap = firstTr !== -1 && (firstTable === -1 || firstTr < firstTable);
+  const doc = new DOMParser().parseFromString(needsWrap ? `<table><tbody>${html}</tbody></table>` : html, 'text/html');
+  const clean = t => (t || '').replace(/\s+/g, ' ').trim();
+  const isBold = el => /font-weight:\s*(bold|[6-9]00)/i.test(el.getAttribute('style') || '') || /^(B|STRONG)$/.test(el.tagName);
+  const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  let cells = [...doc.querySelectorAll('td.rc-text')];
+  const ours = cells.length > 0;
+  if (!ours) {
+    cells = [...doc.querySelectorAll('td[id^="text_div"]')].filter(td =>
+      [...td.querySelectorAll('div, td')].concat(td).some(el => /text-align:\s*center/i.test(el.getAttribute('style') || '')) &&
+      [...td.querySelectorAll('span, b, strong, div')].some(isBold) &&
+      td.querySelector('a[href]'));
+  }
+  const allImgs = [...doc.querySelectorAll('img')];
+
+  const found = cells.map(textTd => {
+    // The link: in our HTML it's in the cell right after the text; in older
+    // newsletters it's inside the text cell.
+    let link = textTd.querySelector('a[href]');
+    if (ours) {
+      const row = textTd.closest('tr');
+      const next = row && row.nextElementSibling;
+      link = next && next.querySelector('a[href]');
+    }
+    const img = allImgs.filter(im => before(im, textTd)).pop();
+
+    // Each line of text is a run separated by <br> or a block element; the
+    // bold one is the title. The link's text isn't part of it.
+    const lines = [];
+    let cur = { text: '', bold: false };
+    const flush = () => { const t = clean(cur.text); if (t) lines.push({ text: t, bold: cur.bold }); cur = { text: '', bold: false }; };
+    const walk = (node, bold) => {
+      if (node.nodeType === 3) { if (clean(node.textContent)) { cur.text += node.textContent; cur.bold = cur.bold || bold; } return; }
+      if (node.nodeType !== 1 || node.tagName === 'A' || node.tagName === 'STYLE') return;
+      if (node.tagName === 'BR') { flush(); return; }
+      const block = /^(DIV|P|TD|TR|TABLE)$/.test(node.tagName);
+      if (block) flush();
+      node.childNodes.forEach(c => walk(c, bold || isBold(node)));
+      if (block) flush();
+    };
+    walk(textTd, false); flush();
+
+    let t = lines.findIndex(l => l.bold);
+    if (t === -1) t = lines.length > 1 ? 1 : 0;
+    const href = clean(link ? link.getAttribute('href') : (img && img.closest('a') ? img.closest('a').getAttribute('href') : ''));
+    const src = clean(img && img.getAttribute('src'));
+    return newShow({
+      url: href === '#' ? '' : href,
+      presenter: lines.slice(0, t).map(l => l.text).join(' '),
+      title: (lines[t] || {}).text || '',
+      dates: lines.slice(t + 1).map(l => l.text).join(' '),
+      cta: clean(link && link.textContent) || DEFAULT_CTA,
+      imgUrl: /^show image \d+$/i.test(src) || src.startsWith('data:') ? '' : src,
+      imgAlt: clean(img && img.getAttribute('alt')),
+    });
+  });
+
+  if (!found.length) {
+    setStatus('No Resident Companies shows found in that HTML.', 'error');
+    return false;
+  }
+  if (shows.length && !confirm(`Replace the ${shows.length} show${shows.length > 1 ? 's' : ''} you have now with the ${found.length} from this HTML?`)) return false;
+
+  let remembered = 0;
+  found.forEach(show => {
+    if (show.imgUrl) rememberImage(show); // its image counts as "last time" too
+    else if (applyRememberedImage(show)) remembered++;
+  });
+  shows = found;
+  renderShows();
+  generateHTML();
+  updateMemoryNote();
+  const blank = shows.filter(s => !s.imgUrl).length;
+  setStatus(`✓ Opened ${shows.length} show${shows.length > 1 ? 's' : ''} ${sourceLabel}.${remembered ? ` ${remembered} image${remembered > 1 ? 's' : ''} filled in from last time.` : ''}${blank ? ` ${blank} still need${blank === 1 ? 's' : ''} an image.` : ''} Edit anything below.`, 'success');
+  return true;
+}
+
+function addBlankShow() {
+  shows.push(newShow({}));
+  renderShows();
+  generateHTML();
+  const cards = document.querySelectorAll('.show-card');
+  const card = cards[cards.length - 1];
+  if (!card) return;
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const first = card.querySelector('.show-fields input');
+  if (first) first.focus({ preventScroll: true });
+}
+
+function clearShows() {
+  shows = [];
+  renderShows();
+  generateHTML();
+  setStatus('');
+}
+
+// ── Show cards ───────────────────────────────────────────────────────────────
+
+function renderShows() {
+  const container = document.getElementById('shows-container');
+  document.getElementById('clear-btn').style.display = shows.length ? '' : 'none';
+  if (!shows.length) {
+    container.innerHTML = '<div class="empty-state">Loaded shows will appear here.</div>';
+    return;
+  }
+  const list = document.createElement('div');
+  list.className = 'show-list';
+  shows.forEach((show, i) => list.appendChild(makeShowCard(show, i)));
+  container.innerHTML = '';
+  container.appendChild(list);
+}
+
+function field(show, key, label, opts = {}) {
+  return `<div class="${opts.full ? 'field-full' : ''}">
+        <label class="field-label">${label}</label>
+        <input type="text" value="${escAttr(show[key])}" placeholder="${escAttr(opts.placeholder || '')}" oninput="updateShow(${show.id}, '${key}', this.value)">
+      </div>`;
+}
+
+function makeShowCard(show, i) {
+  const card = document.createElement('div');
+  card.className = 'show-card';
+  card.innerHTML = `
+    <div class="show-card-head">
+      <span class="show-num">Show ${i + 1}</span>
+      <span class="show-name" id="show-name-${show.id}">${escHtml(show.title || 'Untitled')}</span>
+      <button class="head-btn" title="Move up" ${i === 0 ? 'disabled' : ''} onclick="moveShow(${show.id}, -1)">&uarr;</button>
+      <button class="head-btn" title="Move down" ${i === shows.length - 1 ? 'disabled' : ''} onclick="moveShow(${show.id}, 1)">&darr;</button>
+      <button class="head-btn" title="Remove" style="font-size:16px;" onclick="removeShow(${show.id})">&times;</button>
+    </div>
+    <div class="show-fields">
+      ${field(show, 'presenter', 'Presenter', { placeholder: 'e.g. Dallas Theater Center Presents' })}
+      ${field(show, 'title', 'Show Title (bold)')}
+      ${field(show, 'dates', 'Dates')}
+      ${field(show, 'cta', 'Link Text')}
+      ${field(show, 'imgAlt', 'Image Alt Text')}
+      ${field(show, 'url', 'Link URL', { full: true })}
+      <div class="field-full">
+        <label class="field-label">Image URL</label>
+        <div class="img-row">
+          <img class="img-thumb" id="img-thumb-${show.id}" alt="" ${show.imgUrl ? `src="${escAttr(show.imgUrl)}"` : ''}>
+          <input type="text" id="img-input-${show.id}" value="${escAttr(show.imgUrl)}" placeholder="Paste an image URL" oninput="updateImage(${show.id}, this.value)">
+        </div>
+        <p class="memory-hint" id="img-note-${show.id}">${show.imgFromMemory ? memoryHint(show.imgFromMemory) : ''}</p>
+      </div>
+    </div>`;
+  return card;
+}
+
+function updateShow(id, key, value) {
+  const show = shows.find(s => s.id === id);
+  if (!show) return;
+  show[key] = value;
+  if (key === 'title') document.getElementById('show-name-' + id).textContent = value || 'Untitled';
+  if ((key === 'url' || key === 'title') && applyRememberedImage(show)) showImageInCard(show);
+  generateHTML();
+}
+
+function memoryHint(savedAt) {
+  const d = new Date(savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return `↺ Image from last time (saved ${d}). Paste a new link to replace it.`;
+}
+function showImageInCard(show) {
+  const input = document.getElementById('img-input-' + show.id);
+  const thumb = document.getElementById('img-thumb-' + show.id);
+  const note = document.getElementById('img-note-' + show.id);
+  if (input) input.value = show.imgUrl;
+  if (thumb) { if (show.imgUrl) thumb.src = show.imgUrl; else thumb.removeAttribute('src'); }
+  if (note) note.textContent = show.imgFromMemory ? memoryHint(show.imgFromMemory) : '';
+}
+
+function updateImage(id, raw) {
+  const show = shows.find(s => s.id === id);
+  if (!show) return;
+  show.imgUrl = raw.trim(); // used exactly as pasted
+  show.imgFromMemory = null;
+  rememberImage(show); // a new image replaces the saved one for this show
+  showImageInCard(show);
+  updateMemoryNote();
+  generateHTML();
+}
+
+function moveShow(id, dir) {
+  const i = shows.findIndex(s => s.id === id);
+  const j = i + dir;
+  if (i === -1 || j < 0 || j >= shows.length) return;
+  [shows[i], shows[j]] = [shows[j], shows[i]];
+  renderShows();
+  generateHTML();
+}
+
+function removeShow(id) {
+  shows = shows.filter(s => s.id !== id);
+  renderShows();
+  generateHTML();
+}
+
+// ── HTML generation ──────────────────────────────────────────────────────────
+// Copies the "From Our Resident Companies" section of the newsletter: a
+// 140px image, centered 12px text (presenter, bold title, dates) and a red
+// underlined "Details" link. Three per row, with a shorter last row centered
+// (5 companies = 3 on top, 2 centered below); stacked one per line on phones.
+// Rows are separated by 10px spacers.
+
+const PER_ROW = 3;
+const rowId = r => 800000 + (r + 1) * 100;
+
+const TABLE_STYLE = '-ms-text-size-adjust: auto; -webkit-text-size-adjust: 100%; border-collapse: collapse; font-size: 14px; min-width: 100%; mso-table-lspace: 0pt; mso-table-rspace: 0pt;';
+const TABLE_STYLE_INITIAL = '-ms-text-size-adjust: auto; -webkit-text-size-adjust: 100%; border-collapse: initial !important; font-size: 14px; min-width: 100%; mso-table-lspace: 0pt; mso-table-rspace: 0pt;';
+const TW_RESET = '--tw-shadow: 0 0 transparent; --tw-ring-inset: ; --tw-ring-offset-width: 0px; --tw-ring-offset-color: #fff; --tw-ring-color: rgba(59,130,246,0.5); --tw-ring-offset-shadow: 0 0 transparent; --tw-ring-shadow: 0 0 transparent;';
+const SPAN_NORMAL = 'color: #000000; font-size: 12px; font-weight: 400; line-height: inherit; text-decoration: inherit; font-family: arial; font-style: normal;';
+const SPAN_BOLD = `color: #000000; font-size: 12px; font-weight: bold; line-height: inherit; text-decoration: inherit; ${TW_RESET} font-family: arial; font-style: normal;`;
+
+// The text of one show, centered: presenter, bold title, dates. Lines are
+// joined with <br>, with no break after the last one.
+function textBlock(show) {
+  const lines = [
+    show.presenter && { text: show.presenter, bold: false },
+    show.title && { text: show.title, bold: true },
+    show.dates && { text: show.dates, bold: false },
+  ].filter(Boolean);
+  return lines.map(l => `<span style="${l.bold ? SPAN_BOLD : SPAN_NORMAL}" class="">${escHtml(l.text)}</span>`)
+    .join('\n<br style="" class="">');
+}
+
+// Every show in a row gets the same text height (the tallest one's), so the
+// Details links line up. Heights are measured in the browser at the email's
+// text width and font.
+const TEXT_WIDTH = 204; // the text cell is 205px; measured a hair narrower to be safe
+let measureBox = null;
+function textHeight(show) {
+  if (!measureBox) {
+    measureBox = document.createElement('div');
+    measureBox.style.cssText = `position: absolute; left: -9999px; top: 0; width: ${TEXT_WIDTH}px; font-family: arial; font-size: 12px; line-height: 1.4; text-align: center; visibility: hidden;`;
+    document.body.appendChild(measureBox);
+  }
+  measureBox.innerHTML = textBlock(show);
+  return Math.ceil(measureBox.offsetHeight);
+}
+
+// A show with no image gets a numbered placeholder, so you can Ctrl+F
+// "show image 2" in the HTML and land right where its image URL goes.
+function imagePlaceholder(show) {
+  return `show image ${shows.indexOf(show) + 1}`;
+}
+
+// Up to three 225px columns per row; a row with fewer is centered. They sit
+// side by side on desktop and stack, one per line, on a phone:
+// - Gmail ignores <style> in the email body, so the column's own style does
+//   it (the "Fab Four" technique): calc() is hugely negative in a container
+//   wider than STACK_BELOW, so min-width (the desktop width) wins, and hugely
+//   positive in a narrower one, so max-width (100%) wins.
+// - Other mail apps read MOBILE_STYLE, which sets the same widths with
+//   !important and lets the text box shrink to fit once stacked.
+// - Outlook for Windows gets a plain centered table inside <!--[if mso]>.
+// The row cell has font-size: 0 and there's no space between the <div>s, so
+// only the columns take up room on the line.
+const PER_ROW_WIDTH = 225;
+const IMG_WIDTH = 140;
+const STACK_BELOW = 600;
+const COL_WIDTH = '33.3%'; // 225px of 675
+function stackingColumn(width) {
+  return `display: inline-block; vertical-align: top; width: ${width}; min-width: ${width}; max-width: 100%; width: calc(${STACK_BELOW * STACK_BELOW}px - ${STACK_BELOW}00%);`;
+}
+const MOBILE_STYLE = `<style data-ac-keep="true">
+.rc-col { width: ${COL_WIDTH} !important; }
+@media only screen and (max-width: ${STACK_BELOW}px) { .rc-col { width: 100% !important; } .rc-text { height: auto !important; } }
+</style>`;
+
+// One show: 140px image, centered text, red "Details" link — the Resident
+// Companies look from the newsletter.
+function companyBlock(show, id, textH) {
+  const url = escAttr(show.url || '#');
+  const cta = show.cta || DEFAULT_CTA;
+  return `<div class="rc-col" style="${stackingColumn(COL_WIDTH)}">
+<table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
+<tr style="mso-line-height-rule: exactly;">
+<td class="image-td" align="center" valign="top" style="mso-line-height-rule: exactly;"><a href="${url}" style="margin: 0; outline: none; padding: 0; color: #c60223; display: block;"><img src="${escAttr(show.imgUrl || imagePlaceholder(show))}" alt="${escAttr(show.imgAlt || show.title)}" width="${IMG_WIDTH}" style="border: none; display: block; outline: none; width: ${IMG_WIDTH}px; max-width: 100%; height: auto; margin: 0 auto; opacity: 1;"></a></td>
+</tr>
+<tr style="mso-line-height-rule: exactly;">
+<td id="text_div${id}" class="td_text td_block rc-text" valign="top" align="center" height="${textH}" style="mso-line-height-rule: exactly; height: ${textH}px; padding: 10px 10px 0 10px; color: #000000; font-size: 12px; line-height: 1.4; font-family: arial; text-align: center;">
+<div style="margin: 0; outline: none; padding: 0; color: #000000; font-size: 12px; font-weight: inherit; line-height: 1.4; text-decoration: inherit; font-family: arial; text-align: center; mso-line-height-rule: exactly;" data-line-height="1.4">
+${textBlock(show)}
+</div><!--[if (gte mso 12)&(lte mso 15) ]>
+<style data-ac-keep="true" data-ac-inline="false"> #text_div${id}, #text_div${id} div { line-height: 140% !important; };
+</style>
+<![endif]--></td>
+</tr>
+<tr style="mso-line-height-rule: exactly;">
+<td class="rc-link" valign="top" align="center" style="mso-line-height-rule: exactly; padding: 0 10px 10px 10px; font-size: 12px; line-height: 1.4; font-family: arial; text-align: center;">
+<div style="margin: 0; outline: none; padding: 0; text-align: center;"><a href="${url}" target="_blank" style="outline: none; color: #c60223; text-decoration: underline; font-weight: bold; font-family: arial; font-size: 12px; margin: 0; padding: 0;"><span style="color: #c60223; font-size: 12px; font-weight: bold; text-decoration: underline;">${escHtml(cta)}</span></a></div></td>
+</tr>
+</table>
+</div>`;
+}
+
+// One row of up to three shows, centered. The centering sits on a <div>
+// inside the row cell too, since ActiveCampaign can drop the <tr>/<td> tags
+// of pasted rows.
+function companyRow(rowShows, r) {
+  const id = rowId(r);
+  const names = rowShows.map(s => escComment(s.title || s.presenter || 'Untitled')).join(' | ');
+  const textH = Math.max(...rowShows.map(textHeight)) + 2;
+  const cells = rowShows.map((show, k) =>
+    `<!--[if mso]><td valign="top" width="${PER_ROW_WIDTH}"><![endif]-->${companyBlock(show, id + (k + 1) * 10, textH)}<!--[if mso]></td><![endif]-->`).join('');
+  return `<!-- Row ${r + 1}: ${names} -->
+<tr id="layout-row${id}" class="layout layout-row clear-this " style="mso-line-height-rule: exactly;">
+<td id="layout-row-padding${id}" valign="top" align="center" style="mso-line-height-rule: exactly; font-size: 0; text-align: center; padding: 0;">
+${MOBILE_STYLE}
+<div style="font-size: 0; text-align: center; padding: 0;"><!--[if mso]><table role="presentation" align="center" width="${rowShows.length * PER_ROW_WIDTH}" cellpadding="0" cellspacing="0" border="0"><tr><![endif]-->${cells}<!--[if mso]></tr></table><![endif]--></div></td>
+</tr>`;
+}
+
+function spacerRow(height) {
+  return `<tr style="mso-line-height-rule: exactly;">
+<td valign="top" style="mso-line-height-rule: exactly;">
+<table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
+<tr class="layout layout-row widget _widget_spacer " style="mso-line-height-rule: exactly;">
+<td valign="top" style="mso-line-height-rule: exactly;">
+<table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
+<tr style="mso-line-height-rule: exactly;">
+<td valign="top" height="${height}" style="mso-line-height-rule: exactly;">
+<div class="spacer" style="margin: 0; outline: none; padding: 0; height: ${height}px;">
+<table cellpadding="0" cellspacing="0" border="0" width="100%" style="${TABLE_STYLE}">
+<tr style="mso-line-height-rule: exactly;">
+<td class="spacer-body" valign="top" height="${height}" width="675" style="mso-line-height-rule: exactly;">&nbsp;</td>
+</tr>
+</table>
+</div></td>
+</tr>
+</table></td>
+</tr>
+</table></td>
+</tr>`;
+}
+
+function buildBlocks() {
+  const rows = [];
+  for (let i = 0; i < shows.length; i += PER_ROW) rows.push(shows.slice(i, i + PER_ROW));
+  return rows.map((rowShows, r) => companyRow(rowShows, r)).join('\n' + spacerRow(10) + '\n');
+}
+
+function missingImageNote() {
+  const missing = shows.filter(s => !s.imgUrl).map(imagePlaceholder);
+  if (!missing.length) return '';
+  const where = missing.length === 1 ? `"${missing[0]}"` : `"${missing[0]}", "${missing[1]}"${missing.length > 2 ? ' and so on' : ''}`;
+  return ` ⚠ ${missing.length} show${missing.length > 1 ? 's' : ''} still need an image — search the HTML for ${where} and paste each image link there.`;
+}
+
+function generateHTML() {
+  const out = document.getElementById('html-output');
+  const hint = document.getElementById('output-hint');
+  if (!shows.length) {
+    out.value = '';
+    hint.textContent = '';
+    refreshPreview();
+    return;
+  }
+  const rowCount = Math.ceil(shows.length / PER_ROW);
+  out.value = `<!-- Resident companies (${shows.length} show${shows.length > 1 ? 's' : ''}, ${rowCount} row${rowCount > 1 ? 's' : ''}) — paste inside the email's main 675px table. -->\n` + buildBlocks();
+  hint.textContent = "Paste these rows into the email's main 675px table." + missingImageNote();
+  refreshPreview();
+}
+
+// Preview renders the blocks in an iframe (wrapped in a bare 675px table) so
+// their styles can't leak into this page.
+const PREVIEW_WIDTH = 700; // a little wider than the 675px email
+const placeholderImg = n => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><rect width="140" height="140" fill="#e4e6e7"/><text x="70" y="74" font-family="Arial" font-size="13" fill="#8a8f92" text-anchor="middle">show image ${n}</text></svg>`);
+
+// Desktop renders at 700px and is scaled down to fit the panel; Phone renders
+// at a real phone width (390px), centered.
+const PHONE_WIDTH = 390;
+let previewView = 'desktop';
+
+function fitPreview() {
+  const wrap = document.getElementById('preview-wrap');
+  const frame = document.getElementById('preview-frame');
+  const width = previewView === 'phone' ? PHONE_WIDTH : PREVIEW_WIDTH;
+  const scale = Math.min(1, wrap.clientWidth / width) || 1;
+  frame.style.width = width + 'px';
+  frame.style.height = (wrap.clientHeight / scale) + 'px';
+  frame.style.left = Math.max(0, (wrap.clientWidth - width * scale) / 2) + 'px';
+  frame.style.transform = `scale(${scale})`;
+  frame.style.borderLeft = frame.style.borderRight = previewView === 'phone' ? '1px solid #e5e7eb' : 'none';
+}
+
+function setView(v) {
+  previewView = v;
+  document.querySelectorAll('#view-toggle button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  document.getElementById('phone-note').style.display = v === 'phone' ? 'block' : 'none';
+  refreshPreview();
+}
+
+// Phone mail apps (iPhone Mail, Gmail) shrink an email that's wider than the
+// screen so it fits; do the same so the phone preview shows what people see.
+function fitToPhone() {
+  const frame = document.getElementById('preview-frame');
+  if (previewView !== 'phone') return;
+  const doc = frame.contentDocument;
+  if (!doc || !doc.body) return;
+  doc.body.style.zoom = '';
+  const w = doc.documentElement.scrollWidth;
+  if (w > PHONE_WIDTH) doc.body.style.zoom = PHONE_WIDTH / w;
+}
+window.addEventListener('resize', fitPreview);
+
+function refreshPreview() {
+  if (!document.getElementById('tab-preview').classList.contains('active')) return;
+  fitPreview();
+  const frame = document.getElementById('preview-frame');
+  if (!shows.length) {
+    frame.srcdoc = '<p style="font-family:sans-serif;color:#aaa;font-size:13px;text-align:center;padding:40px 0;">Load shows to see a preview.</p>';
+    return;
+  }
+  // Preview only: show a grey numbered square instead of a broken image.
+  const blocks = buildBlocks().replace(/src="show image (\d+)"/g, (m, n) => `src="${placeholderImg(n)}"`);
+  frame.onload = fitToPhone;
+  frame.srcdoc = `<body style="margin:0;font-family:arial;"><table width="675" cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:collapse;max-width:675px;">${blocks}</table><\/body>`; // "<\/" so Live Server doesn't inject its reload script here
+}
+
+// ── UI helpers ────────────────────────────────────────────────────────────────
+
+function switchTab(tab, el) {
+  el.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('#tab-code, #tab-preview').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('view-toggle').style.visibility = tab === 'preview' ? 'visible' : 'hidden';
+  document.getElementById('phone-note').style.display = tab === 'preview' && previewView === 'phone' ? 'block' : 'none';
+  refreshPreview();
+}
+
+function copyHTML() {
+  const ta = document.getElementById('html-output');
+  const text = ta.value;
+  if (!text.trim()) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-btn');
+    const orig = btn.innerHTML;
+    btn.textContent = '✓ Copied!';
+    btn.style.background = '#1a7a3c'; btn.style.color = '#fff'; btn.style.border = 'none';
+    setTimeout(() => { btn.innerHTML = orig; btn.style.background = ''; btn.style.color = ''; btn.style.border = ''; }, 2200);
+  }).catch(() => {
+    ta.select(); document.execCommand('copy');
+  });
+}
+
+function downloadHTML() {
+  const content = document.getElementById('html-output').value;
+  if (!content.trim()) { setStatus('Load shows first.', 'error'); return; }
+  const blob = new Blob([content], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `resident-companies-${new Date().toISOString().slice(0, 10)}.html`;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+function escHtml(s) { return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function escAttr(s) { return escHtml(s).replace(/"/g, '&quot;'); }
+function escComment(s) { return (s || '').replace(/--/g, '—'); }
+updateMemoryNote();
+</script>
+<script src="../email-board.js"></script>
+</body>
+</html>
