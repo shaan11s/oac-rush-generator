@@ -376,7 +376,7 @@ https://attpac.org/event/dallas-theater-center-reykjavik86"></textarea>
       </div>
       <div id="tab-preview" class="tab-panel">
         <div id="preview-wrap"><iframe id="preview-frame" title="Email preview"></iframe></div>
-        <p class="section-hint" id="phone-note">Phone width (390px). Square Blocks keeps three squares per row, so phones shrink the rows to fit the screen, like you see here.</p>
+        <p class="section-hint" id="phone-note">Phone width (390px): the squares stack one per line.</p>
       </div>
     </div>
   </div>
@@ -589,12 +589,10 @@ function removeShow(id) {
 }
 
 // ── HTML generation ──────────────────────────────────────────────────────────
-// Copies the "Upcoming Shows" squares from the example email. Each row is a
-// 225px column plus a 450px column holding two more 225px columns (the way
-// ActiveCampaign nests three columns). A square is a grey (#bfc4c6) image
-// area, a grey 12px text area, then a red button on white. Rows are
-// separated by 10px spacers. A short last row gets empty columns (an empty
-// table, same as the example uses) so the squares keep their size and place.
+// Copies the "Upcoming Shows" squares from the example email: a grey
+// (#bfc4c6) image area, a grey 12px text area, then a red button on white,
+// three per row on desktop and stacked one per line on phones. Rows are
+// separated by 10px spacers.
 
 const PER_ROW = 3;
 const rowId = r => 800000 + (r + 1) * 100;
@@ -648,50 +646,58 @@ function imagePlaceholder(show) {
   return `show image ${shows.indexOf(show) + 1}`;
 }
 
+// Three columns that sit side by side on desktop and stack, one per line at
+// full width, on a phone. Same approach as Standard Grid and Wide Blocks:
+// - Gmail ignores <style> in the email body, so the column's own style does
+//   it (the "Fab Four" technique): calc() is hugely negative in a container
+//   wider than STACK_BELOW, so min-width (the desktop width) wins, and hugely
+//   positive in a narrower one, so max-width (100%) wins. No nested brackets
+//   in the calc — Gmail drops those.
+// - Other mail apps read MOBILE_STYLE, which sets the same widths with
+//   !important and lets the text box shrink to fit once stacked.
+// - Outlook for Windows gets a plain three-cell table inside <!--[if mso]>.
+// The row cell has font-size: 0 and there's no space between the <div>s, so
+// only the columns take up room on the line.
+const STACK_BELOW = 600;
+const COL_WIDTH = '33.2%'; // ~224px of 675; three add up to a bit under 100%
+function stackingColumn(width) {
+  return `display: inline-block; vertical-align: top; width: ${width}; min-width: ${width}; max-width: 100%; width: calc(${STACK_BELOW * STACK_BELOW}px - ${STACK_BELOW}00%);`;
+}
+const MOBILE_STYLE = `<style data-ac-keep="true">
+.sq-col { width: ${COL_WIDTH} !important; }
+@media only screen and (max-width: ${STACK_BELOW}px) { table, td, img { max-width: 100% !important; } img { height: auto !important; } .sq-col { width: 100% !important; } .sq-text { height: auto !important; } }
+</style>`;
+
+// One square: grey image area, grey text area (height matched across the
+// row), red button on white. 10px each side of the grey box is the gap
+// between squares on desktop and the side margin on a phone.
 function square(show, id, textH) {
   const url = escAttr(show.url || '#');
   const cta = show.cta || DEFAULT_CTA;
-  return `<table cellpadding="0" cellspacing="0" border="0" class="layout layout-table " width="225" style="${TABLE_STYLE}">
-<tr style="mso-line-height-rule: exactly;">
-<td id="layout-row-margin${id + 1}" valign="top" style="mso-line-height-rule: exactly; padding: 0 10px 0 10px;">
-<table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE_INITIAL}">
-<tr id="layout-row${id + 1}" class="layout layout-row widget _widget_picture style${id + 1}" align="center" style="mso-line-height-rule: exactly; background-color: #bfc4c6;">
-<td id="layout-row-padding${id + 1}" valign="top" style="mso-line-height-rule: exactly; background-color: #bfc4c6; padding: 10px 10px 0px 10px;">
+  return `<div class="sq-col" style="${stackingColumn(COL_WIDTH)}">
 <table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
 <tr style="mso-line-height-rule: exactly;">
-<td class="image-td" align="center" valign="top" width="185" style="mso-line-height-rule: exactly;"><a href="${url}" style="margin: 0; outline: none; padding: 0; color: #c60223; display: block; min-width: 100%;"><img src="${escAttr(show.imgUrl || imagePlaceholder(show))}" alt="${escAttr(show.imgAlt || show.title)}" width="185" style="border: none; display: block; outline: none; width: 185px; opacity: 1; max-width: 100%;"></a></td>
-</tr>
-</table></td>
-</tr>
-</table></td>
-</tr>
-<tr style="mso-line-height-rule: exactly;">
-<td id="layout-row-margin${id + 2}" valign="top" style="mso-line-height-rule: exactly; padding: 0px 10px 0px 10px;">
-<table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE_INITIAL}">
-<tr id="layout-row${id + 2}" class="layout layout-row widget _widget_text style${id + 2}" style="mso-line-height-rule: exactly; margin: 0; padding: 0; background-color: #bfc4c6;">
-<td id="layout-row-padding${id + 2}" valign="top" style="mso-line-height-rule: exactly; background-color: #bfc4c6; padding: 10px;">
+<td valign="top" style="mso-line-height-rule: exactly; padding: 0 10px;">
 <table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
 <tr style="mso-line-height-rule: exactly;">
-<td id="text_div${id + 4}" class="td_text td_block" valign="top" align="left" width="185" height="${textH}" style="height: ${textH}px; line-height: 140%; mso-line-height-rule: exactly; margin: 0; outline: none; padding: 0; color: inherit; font-size: 12px; font-weight: inherit; line-height: 1.4; text-decoration: inherit; font-family: arial;">
-<div style="line-height: 140%; margin: 0; outline: none; padding: 0; color: inherit; font-size: 12px; font-weight: inherit; line-height: 1.4; text-decoration: inherit; mso-line-height-rule: exactly;" class="" data-line-height="1.4">
-<div style="margin: 0; outline: none; padding: 0; color: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; text-decoration: inherit; text-align: left;" class=""></div>${textBlock(show)}
+<td class="image-td" align="center" valign="top" bgcolor="#bfc4c6" style="mso-line-height-rule: exactly; background-color: #bfc4c6; padding: 10px 10px 0 10px;"><a href="${url}" style="margin: 0; outline: none; padding: 0; color: #c60223; display: block;"><img src="${escAttr(show.imgUrl || imagePlaceholder(show))}" alt="${escAttr(show.imgAlt || show.title)}" width="185" style="border: none; display: block; outline: none; width: 100%; height: auto; opacity: 1;"></a></td>
+</tr>
+<tr style="mso-line-height-rule: exactly;">
+<td valign="top" align="left" bgcolor="#bfc4c6" style="mso-line-height-rule: exactly; background-color: #bfc4c6; padding: 10px;">
+<table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
+<tr style="mso-line-height-rule: exactly;">
+<td id="text_div${id}" class="td_text td_block sq-text" valign="top" align="left" height="${textH}" style="mso-line-height-rule: exactly; height: ${textH}px; color: #000000; font-size: 12px; line-height: 1.4; font-family: arial;">
+<div style="margin: 0; outline: none; padding: 0; color: #000000; font-size: 12px; font-weight: inherit; line-height: 1.4; text-decoration: inherit; font-family: arial; mso-line-height-rule: exactly;" data-line-height="1.4">
+${textBlock(show)}
 </div><!--[if (gte mso 12)&(lte mso 15) ]>
-<style data-ac-keep="true" data-ac-inline="false"> #text_div${id + 4}, #text_div${id + 4} div { line-height: 140% !important; };
+<style data-ac-keep="true" data-ac-inline="false"> #text_div${id}, #text_div${id} div { line-height: 140% !important; };
 </style>
 <![endif]--></td>
 </tr>
 </table></td>
 </tr>
-</table></td>
-</tr>
 <tr style="mso-line-height-rule: exactly;">
-<td id="layout-row-margin${id + 3}" valign="top" style="mso-line-height-rule: exactly; padding: 5px;">
-<table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE_INITIAL}">
-<tr id="layout-row${id + 3}" class="layout layout-row widget _widget_button style${id + 3}" style="mso-line-height-rule: exactly;">
-<td id="layout-row-padding${id + 3}" valign="top" style="mso-line-height-rule: exactly; padding: 5px 5px 15px 5px;">
-<table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
-<tr style="mso-line-height-rule: exactly;">
-<td class="td_button td_block customizable" valign="top" align="left" width="205" style="mso-line-height-rule: exactly;">
+<td class="td_button td_block customizable" valign="top" align="center" style="mso-line-height-rule: exactly; padding: 10px 0 15px 0;">
 <div class="button-wrapper" style="margin: 0; outline: none; padding: 0; text-align: center;">
 <!--[if mso]> <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${url}" style="v-text-anchor:middle; width:${buttonWidth(cta)}px; height:60px; " arcsize="0%" strokecolor="#c60223" strokeweight="1pt" fillcolor="#c60223" o:button="true" o:allowincell="true" o:allowoverlap="false" > <v:textbox inset="2px,2px,2px,2px"> <center style="color:#ffffff;font-family:Arial; font-size:14px; line-height: 1.1;">${escHtml(cta)}</center> </v:textbox> </v:roundrect>
 <![endif]--> <a href="${url}" style="margin: 0; outline: none; padding: 12px; color: #ffffff; background: #c60223; background-color: #c60223; border: 1px solid #c60223; font-family: Arial; font-size: 14px; display: inline-block; line-height: 1.1; text-align: center; text-decoration: none; mso-hide: all;"> <span style="color:#ffffff;font-family:Arial;font-size:14px;"> ${escHtml(cta)} </span> </a>
@@ -699,45 +705,25 @@ function square(show, id, textH) {
 </tr>
 </table></td>
 </tr>
-</table></td>
-</tr>
-</table>`;
+</table>
+</div>`;
 }
 
-// One 225px column: a square, or an empty table if there's no show for it.
-function column(show, rId, k, textH) {
-  const id = rId + (k + 1) * 10;
-  const inner = show
-    ? square(show, id, textH)
-    : `<table cellpadding="0" cellspacing="0" border="0" class="layout layout-table " width="225" style="${TABLE_STYLE}"></table>`;
-  return `<td id="layout_table_sb${rId}_c${k}" valign="top" width="225" style="mso-line-height-rule: exactly;">
-${inner}</td>`;
-}
-
+// One row: up to three squares. A short last row keeps the squares their
+// usual size, on the left. The left alignment sits on a <div> inside the row
+// cell too, since ActiveCampaign can drop the <tr>/<td> tags of pasted rows.
 function squareRow(rowShows, r) {
   const id = rowId(r);
   const names = rowShows.map(s => escComment(s.title || s.presenter || 'Untitled')).join(' | ');
   const textH = Math.max(...rowShows.map(textHeight)) + 2;
+  const cells = [0, 1, 2].map(k => rowShows[k]
+    ? `<!--[if mso]><td valign="top" width="225"><![endif]-->${square(rowShows[k], id + (k + 1) * 10, textH)}<!--[if mso]></td><![endif]-->`
+    : `<!--[if mso]><td valign="top" width="225"></td><![endif]-->`).join('');
   return `<!-- Row ${r + 1}: ${names} -->
 <tr id="layout-row${id}" class="layout layout-row clear-this " style="mso-line-height-rule: exactly;">
-<td id="layout-row-padding${id}" valign="top" style="mso-line-height-rule: exactly;">
-<table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
-<tr style="mso-line-height-rule: exactly;">
-${column(rowShows[0], id, 0, textH)}
-<td id="layout_table_sb${id}_pair" valign="top" width="450" style="mso-line-height-rule: exactly;">
-<table cellpadding="0" cellspacing="0" border="0" class="layout layout-table " width="450" style="${TABLE_STYLE}">
-<tr id="layout-row${id + 1}" class="layout layout-row clear-this " style="mso-line-height-rule: exactly;">
-<td id="layout-row-padding${id + 1}" valign="top" style="mso-line-height-rule: exactly;">
-<table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
-<tr style="mso-line-height-rule: exactly;">
-${column(rowShows[1], id, 1, textH)}
-${column(rowShows[2], id, 2, textH)}
-</tr>
-</table></td>
-</tr>
-</table></td>
-</tr>
-</table></td>
+<td id="layout-row-padding${id}" valign="top" style="mso-line-height-rule: exactly; font-size: 0; text-align: left; padding: 0;">
+${MOBILE_STYLE}
+<div style="font-size: 0; text-align: left; padding: 0;"><!--[if mso]><table role="presentation" width="675" cellpadding="0" cellspacing="0" border="0"><tr><![endif]-->${cells}<!--[if mso]></tr></table><![endif]--></div></td>
 </tr>`;
 }
 
