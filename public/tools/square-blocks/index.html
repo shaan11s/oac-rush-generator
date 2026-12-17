@@ -312,7 +312,7 @@ https://attpac.org/event/dallas-theater-center-reykjavik86"></textarea>
         </button>
         <button class="btn btn-ghost btn-sm" onclick="addBlankShow()">+ Add show manually</button>
       </div>
-      <p class="section-hint">Shows are added below in the order you paste them, three per row. Loading more links adds to the list. You can also paste a whole email — the links are picked out of it. Images start blank — paste an image link into each show.</p>
+      <p class="section-hint">Shows are added below in the order you paste them, three per row. Loading more links adds to the list. You can also paste a whole email — the links are picked out of it. Images start blank: paste an image link into each show, or leave them blank and add them later. Each blank image is marked show image 1, show image 2… in the HTML, so you can search for it.</p>
       <p class="status" id="load-status"></p>
 
     </div>
@@ -616,6 +616,12 @@ function textBlock(show) {
   return spans.join('\n<br style="" class="">') + '\n<br>';
 }
 
+// A show with no image gets a numbered placeholder, so you can Ctrl+F
+// "show image 2" in the HTML and land right where its image URL goes.
+function imagePlaceholder(show) {
+  return `show image ${shows.indexOf(show) + 1}`;
+}
+
 function square(show, id) {
   const url = escAttr(show.url || '#');
   const cta = show.cta || DEFAULT_CTA;
@@ -627,7 +633,7 @@ function square(show, id) {
 <td id="layout-row-padding${id + 1}" valign="top" style="mso-line-height-rule: exactly; background-color: #bfc4c6; padding: 10px 10px 0px 10px;">
 <table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
 <tr style="mso-line-height-rule: exactly;">
-<td class="image-td" align="center" valign="top" width="185" style="mso-line-height-rule: exactly;"><a href="${url}" style="margin: 0; outline: none; padding: 0; color: #c60223; display: block; min-width: 100%;"><img src="${escAttr(show.imgUrl || 'INSERT_IMAGE_URL_HERE')}" alt="${escAttr(show.imgAlt || show.title)}" width="185" style="border: none; display: block; outline: none; width: 185px; opacity: 1; max-width: 100%;"></a></td>
+<td class="image-td" align="center" valign="top" width="185" style="mso-line-height-rule: exactly;"><a href="${url}" style="margin: 0; outline: none; padding: 0; color: #c60223; display: block; min-width: 100%;"><img src="${escAttr(show.imgUrl || imagePlaceholder(show))}" alt="${escAttr(show.imgAlt || show.title)}" width="185" style="border: none; display: block; outline: none; width: 185px; opacity: 1; max-width: 100%;"></a></td>
 </tr>
 </table></td>
 </tr>
@@ -738,8 +744,10 @@ function buildBlocks() {
 }
 
 function missingImageNote() {
-  const n = shows.filter(s => !s.imgUrl).length;
-  return n ? ` ⚠ ${n} show${n > 1 ? 's' : ''} still need an image — search for INSERT_IMAGE_URL_HERE.` : '';
+  const missing = shows.filter(s => !s.imgUrl).map(imagePlaceholder);
+  if (!missing.length) return '';
+  const where = missing.length === 1 ? `"${missing[0]}"` : `"${missing[0]}", "${missing[1]}"${missing.length > 2 ? ' and so on' : ''}`;
+  return ` ⚠ ${missing.length} show${missing.length > 1 ? 's' : ''} still need an image — search the HTML for ${where} and paste each image link there.`;
 }
 
 function generateHTML() {
@@ -760,7 +768,7 @@ function generateHTML() {
 // Preview renders the blocks in an iframe (wrapped in a bare 675px table) so
 // their styles can't leak into this page.
 const PREVIEW_WIDTH = 700; // a little wider than the 675px email
-const PLACEHOLDER_IMG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="185" height="185"><rect width="185" height="185" fill="#e4e6e7"/><text x="92.5" y="97" font-family="Arial" font-size="13" fill="#8a8f92" text-anchor="middle">No image yet</text></svg>');
+const placeholderImg = n => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="185" height="185"><rect width="185" height="185" fill="#e4e6e7"/><text x="92.5" y="97" font-family="Arial" font-size="13" fill="#8a8f92" text-anchor="middle">show image ${n}</text></svg>`);
 
 function fitPreview() {
   const wrap = document.getElementById('preview-wrap');
@@ -780,8 +788,8 @@ function refreshPreview() {
     frame.srcdoc = '<p style="font-family:sans-serif;color:#aaa;font-size:13px;text-align:center;padding:40px 0;">Load shows to see a preview.</p>';
     return;
   }
-  // Preview only: show a grey "No image yet" square instead of a broken image.
-  const blocks = buildBlocks().replaceAll('src="INSERT_IMAGE_URL_HERE"', `src="${PLACEHOLDER_IMG}"`);
+  // Preview only: show a grey numbered square instead of a broken image.
+  const blocks = buildBlocks().replace(/src="show image (\d+)"/g, (m, n) => `src="${placeholderImg(n)}"`);
   frame.srcdoc = `<body style="margin:0;font-family:arial;"><table width="675" cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:collapse;max-width:675px;">${blocks}</table><\/body>`; // "<\/" so Live Server doesn't inject its reload script here
 }
 
