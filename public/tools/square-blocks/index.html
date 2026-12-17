@@ -227,6 +227,13 @@
     flex-shrink: 0;
   }
 
+  .add-show {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; padding: 14px;
+    border: 1.5px dashed var(--gray-200); border-radius: var(--radius); background: transparent;
+    color: var(--gray-600); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .add-show:hover { border-color: var(--red); color: var(--red); background: var(--gray-50); }
+  .add-show .plus { font-size: 18px; line-height: 1; }
   .empty-state {
     text-align: center; padding: 32px 16px;
     color: var(--gray-400); font-size: 13px;
@@ -317,7 +324,6 @@ https://attpac.org/event/dallas-theater-center-reykjavik86"></textarea>
           <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
           Load Shows
         </button>
-        <button class="btn btn-ghost btn-sm" onclick="addBlankShow()">+ Add show manually</button>
         <label class="btn btn-ghost btn-sm" style="cursor:pointer;" title="Open HTML this tool made earlier to keep editing it">
           Open saved HTML…
           <input type="file" id="html-file-input" accept=".html,.htm,.txt" autocomplete="off" style="display:none;" onchange="handleHtmlFile(this.files[0])">
@@ -342,6 +348,7 @@ https://attpac.org/event/dallas-theater-center-reykjavik86"></textarea>
       <div id="shows-container">
         <div class="empty-state">Loaded shows will appear here.</div>
       </div>
+      <button class="add-show" onclick="addBlankShow()" title="Add an empty square and fill it in yourself"><span class="plus">+</span> Add a blank show</button>
     </div>
   </div>
   </div>
@@ -664,7 +671,11 @@ function addBlankShow() {
   renderShows();
   generateHTML();
   const cards = document.querySelectorAll('.show-card');
-  if (cards.length) cards[cards.length - 1].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const card = cards[cards.length - 1];
+  if (!card) return;
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const first = card.querySelector('.show-fields input');
+  if (first) first.focus({ preventScroll: true });
 }
 
 function clearShows() {
