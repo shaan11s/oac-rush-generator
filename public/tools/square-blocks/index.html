@@ -267,6 +267,10 @@
     user-select: none;
   }
   .tab.active { color: var(--red); border-bottom-color: var(--red); }
+  .view-toggle { margin-left: auto; margin-bottom: 6px; display: flex; border: 1px solid var(--gray-200); border-radius: var(--radius); overflow: hidden; visibility: hidden; }
+  .view-toggle button { font: 600 12px var(--font); padding: 5px 12px; border: none; background: #fff; color: var(--gray-600); cursor: pointer; }
+  .view-toggle button.active { background: var(--gray-800); color: #fff; }
+  #phone-note { display: none; }
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
 
@@ -361,6 +365,10 @@ https://attpac.org/event/dallas-theater-center-reykjavik86"></textarea>
       <div class="tab-bar">
         <div class="tab active" onclick="switchTab('code', this)">HTML Code</div>
         <div class="tab" onclick="switchTab('preview', this)">Preview</div>
+        <div class="view-toggle" id="view-toggle">
+          <button class="active" data-view="desktop" onclick="setView('desktop')">Desktop</button>
+          <button data-view="phone" onclick="setView('phone')">Phone</button>
+        </div>
       </div>
       <div id="tab-code" class="tab-panel active">
         <textarea id="html-output" class="mono" readonly placeholder="HTML will appear here after loading shows..."></textarea>
@@ -368,6 +376,7 @@ https://attpac.org/event/dallas-theater-center-reykjavik86"></textarea>
       </div>
       <div id="tab-preview" class="tab-panel">
         <div id="preview-wrap"><iframe id="preview-frame" title="Email preview"></iframe></div>
+        <p class="section-hint" id="phone-note">Phone width (390px). Square Blocks keeps three squares per row, so phones shrink the rows to fit the screen, like you see here.</p>
       </div>
     </div>
   </div>
@@ -788,13 +797,40 @@ function generateHTML() {
 const PREVIEW_WIDTH = 700; // a little wider than the 675px email
 const placeholderImg = n => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="185" height="185"><rect width="185" height="185" fill="#e4e6e7"/><text x="92.5" y="97" font-family="Arial" font-size="13" fill="#8a8f92" text-anchor="middle">show image ${n}</text></svg>`);
 
+// Desktop renders at 700px and is scaled down to fit the panel; Phone renders
+// at a real phone width (390px), centered.
+const PHONE_WIDTH = 390;
+let previewView = 'desktop';
+
 function fitPreview() {
   const wrap = document.getElementById('preview-wrap');
   const frame = document.getElementById('preview-frame');
-  const scale = Math.min(1, wrap.clientWidth / PREVIEW_WIDTH) || 1;
-  frame.style.width = PREVIEW_WIDTH + 'px';
+  const width = previewView === 'phone' ? PHONE_WIDTH : PREVIEW_WIDTH;
+  const scale = Math.min(1, wrap.clientWidth / width) || 1;
+  frame.style.width = width + 'px';
   frame.style.height = (wrap.clientHeight / scale) + 'px';
+  frame.style.left = Math.max(0, (wrap.clientWidth - width * scale) / 2) + 'px';
   frame.style.transform = `scale(${scale})`;
+  frame.style.borderLeft = frame.style.borderRight = previewView === 'phone' ? '1px solid #e5e7eb' : 'none';
+}
+
+function setView(v) {
+  previewView = v;
+  document.querySelectorAll('#view-toggle button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  document.getElementById('phone-note').style.display = v === 'phone' ? 'block' : 'none';
+  refreshPreview();
+}
+
+// Phone mail apps (iPhone Mail, Gmail) shrink an email that's wider than the
+// screen so it fits; do the same so the phone preview shows what people see.
+function fitToPhone() {
+  const frame = document.getElementById('preview-frame');
+  if (previewView !== 'phone') return;
+  const doc = frame.contentDocument;
+  if (!doc || !doc.body) return;
+  doc.body.style.zoom = '';
+  const w = doc.documentElement.scrollWidth;
+  if (w > PHONE_WIDTH) doc.body.style.zoom = PHONE_WIDTH / w;
 }
 window.addEventListener('resize', fitPreview);
 
@@ -808,6 +844,7 @@ function refreshPreview() {
   }
   // Preview only: show a grey numbered square instead of a broken image.
   const blocks = buildBlocks().replace(/src="show image (\d+)"/g, (m, n) => `src="${placeholderImg(n)}"`);
+  frame.onload = fitToPhone;
   frame.srcdoc = `<body style="margin:0;font-family:arial;"><table width="675" cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:collapse;max-width:675px;">${blocks}</table><\/body>`; // "<\/" so Live Server doesn't inject its reload script here
 }
 
@@ -818,6 +855,8 @@ function switchTab(tab, el) {
   document.querySelectorAll('#tab-code, #tab-preview').forEach(p => p.classList.remove('active'));
   document.getElementById('tab-' + tab).classList.add('active');
   el.classList.add('active');
+  document.getElementById('view-toggle').style.visibility = tab === 'preview' ? 'visible' : 'hidden';
+  document.getElementById('phone-note').style.display = tab === 'preview' && previewView === 'phone' ? 'block' : 'none';
   refreshPreview();
 }
 
