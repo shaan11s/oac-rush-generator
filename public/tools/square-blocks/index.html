@@ -318,8 +318,13 @@ https://attpac.org/event/dallas-theater-center-reykjavik86"></textarea>
           Load Shows
         </button>
         <button class="btn btn-ghost btn-sm" onclick="addBlankShow()">+ Add show manually</button>
+        <label class="btn btn-ghost btn-sm" style="cursor:pointer;" title="Open HTML this tool made earlier to keep editing it">
+          Open saved HTML…
+          <input type="file" id="html-file-input" accept=".html,.htm,.txt" autocomplete="off" style="display:none;" onchange="handleHtmlFile(this.files[0])">
+        </label>
       </div>
       <p class="section-hint">Shows are added below in the order you paste them, three per row. Loading more links adds to the list. You can also paste a whole email — the links are picked out of it. Images start blank: paste an image link into each show, or leave them blank and add them later. Each blank image is marked show image 1, show image 2… in the HTML, so you can search for it.</p>
+      <p class="section-hint">To pick up where you left off, use <strong>Open saved HTML…</strong> on a file you downloaded here (or paste that HTML into the box and press Load Shows). Its shows come back as cards you can edit.</p>
       <p class="status" id="load-status"></p>
       <p class="section-hint" id="memory-note"></p>
 
@@ -500,6 +505,7 @@ function extractLinks(text) {
 
 async function loadLinks() {
   const input = document.getElementById('links-input');
+  if (looksLikeSquareBlocks(input.value)) { importHTML(input.value, 'from the pasted HTML') && (input.value = ''); return; }
   const urls = extractLinks(input.value);
   if (!urls.length) { setStatus('Paste at least one https:// event link.', 'error'); return; }
 
@@ -552,6 +558,94 @@ async function loadLinks() {
     input.value = failed.map(f => f.url).join('\n');
     setStatus(`${loaded ? `✓ Loaded ${loaded}. ` : ''}${failed.length} link${failed.length > 1 ? 's' : ''} failed (left in the box above): ${failed.map(f => f.error).join(' / ')}`, 'error');
   }
+}
+
+// ── Opening saved HTML ───────────────────────────────────────────────────────
+
+// HTML this tool made earlier (downloaded, copied, or a whole email with the
+// squares in it) can be loaded back in as show cards and edited again.
+function looksLikeSquareBlocks(text) {
+  return /id="text_div\d+"|class="sq-col"/.test(text || '');
+}
+
+async function handleHtmlFile(file) {
+  if (!file) return;
+  importHTML(await file.text(), `from "${file.name}"`);
+  document.getElementById('html-file-input').value = ''; // so the same file can be opened again
+}
+
+// Each square's text cell (id="text_div…") is the anchor: the image, link and
+// button are found in the square around it. Text lines are read in the order
+// textBlock() writes them: presenter, title (the bold line), dates, extra
+// line, venue.
+function importHTML(html, sourceLabel) {
+  // Copied output is a run of bare <tr> rows, and the HTML parser drops
+  // <tr>/<td> tags that aren't inside a <table>, so wrap it when a <tr> comes first.
+  const firstTr = html.search(/<tr[\s>]/i);
+  const firstTable = html.search(/<table[\s>]/i);
+  const needsWrap = firstTr !== -1 && (firstTable === -1 || firstTr < firstTable);
+  const doc = new DOMParser().parseFromString(needsWrap ? `<table><tbody>${html}</tbody></table>` : html, 'text/html');
+  const clean = t => (t || '').replace(/\s+/g, ' ').trim();
+
+  const found = [...doc.querySelectorAll('td[id^="text_div"]')].map(textTd => {
+    // Walk out to the table that holds the whole square (image + text + button).
+    let sq = textTd.closest('table');
+    while (sq && !sq.querySelector('img')) sq = sq.parentElement && sq.parentElement.closest('table');
+    const img = sq && sq.querySelector('img');
+
+    // Lines are the spans; fall back to splitting on <br> if they were lost.
+    let lines = [...textTd.querySelectorAll('span')].map(sp => ({
+      text: clean(sp.textContent), bold: /font-weight:\s*(bold|[6-9]00)/i.test(sp.getAttribute('style') || ''),
+    })).filter(l => l.text);
+    if (!lines.length) {
+      const box = textTd.querySelector('div') || textTd;
+      lines = box.innerHTML.split(/<br[^>]*>/i).map(h => {
+        const d = doc.createElement('div'); d.innerHTML = h;
+        return { text: clean(d.textContent), bold: !!d.querySelector('b,strong') };
+      }).filter(l => l.text);
+    }
+    let t = lines.findIndex(l => l.bold);
+    if (t === -1) t = lines.length > 1 ? 1 : 0;
+    const before = lines.slice(0, t).map(l => l.text);
+    const after = lines.slice(t + 1).map(l => l.text);
+    let dates = '', extra = '', venue = '';
+    if (after.length >= 3) [dates, extra, venue] = [after[0], after.slice(1, -1).join(' '), after[after.length - 1]];
+    else if (after.length === 2) [dates, venue] = after;
+    else if (after.length === 1) { if (/\d/.test(after[0]) || MONTH_START.test(after[0])) dates = after[0]; else venue = after[0]; }
+
+    const links = sq ? [...sq.querySelectorAll('a[href]')] : [];
+    const href = clean(links.length ? links[0].getAttribute('href') : '');
+    const button = links.length > 1 ? links[links.length - 1] : null;
+    const src = clean(img && img.getAttribute('src'));
+    return newShow({
+      url: href === '#' ? '' : href,
+      presenter: before.join(' '),
+      title: (lines[t] || {}).text || '',
+      dates, extra, venue,
+      cta: clean(button && button.textContent) || DEFAULT_CTA,
+      imgUrl: /^show image \d+$/i.test(src) || src.startsWith('data:') ? '' : src,
+      imgAlt: clean(img && img.getAttribute('alt')),
+    });
+  });
+
+  if (!found.length) {
+    setStatus('No squares found in that HTML. It should be HTML this tool made.', 'error');
+    return false;
+  }
+  if (shows.length && !confirm(`Replace the ${shows.length} show${shows.length > 1 ? 's' : ''} you have now with the ${found.length} from this HTML?`)) return false;
+
+  let remembered = 0;
+  found.forEach(show => {
+    if (show.imgUrl) rememberImage(show); // its image counts as "last time" too
+    else if (applyRememberedImage(show)) remembered++;
+  });
+  shows = found;
+  renderShows();
+  generateHTML();
+  updateMemoryNote();
+  const blank = shows.filter(s => !s.imgUrl).length;
+  setStatus(`✓ Opened ${shows.length} show${shows.length > 1 ? 's' : ''} ${sourceLabel}.${remembered ? ` ${remembered} image${remembered > 1 ? 's' : ''} filled in from last time.` : ''}${blank ? ` ${blank} still need${blank === 1 ? 's' : ''} an image.` : ''} Edit anything below.`, 'success');
+  return true;
 }
 
 // Some pages tack a note onto the date: "October 11, 2026 - 2pm Matinee
