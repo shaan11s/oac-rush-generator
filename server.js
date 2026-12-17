@@ -559,14 +559,17 @@ function metaContent(html, name) {
   const re = new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*>`, 'i');
   const tag = (html.match(re) || [])[0];
   const m = tag && tag.match(/content=["']([^"']*)["']/i);
-  return m ? htmlToText(m[1]) : '';
+  // Some sites encode twice ("AT&amp;amp;T", "&amp;#039;"): decode until stable.
+  return m ? htmlToText(htmlToText(m[1])) : '';
 }
 
 // og:title is often "Show Name | Site Name" — drop the site name.
 function stripSiteName(title, siteName) {
   if (!siteName) return title;
   const m = title.match(new RegExp(`^(.*?)\\s*[|–—-]\\s*${siteName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i'));
-  return m && m[1] ? m[1] : title;
+  // Nothing but the site name ("| AT&T Performing Arts Center") means the
+  // page left its title blank: return '' so the caller looks elsewhere.
+  return m ? m[1] : title;
 }
 
 // The site-wide <meta name="description"> on a JavaScript app's shell
@@ -630,7 +633,7 @@ function structuredDetails(html, pageUrl) {
     || stripSiteName(metaContent(html, 'og:title'), siteName)
     || (h1 && htmlToText(h1)) || '';
   // "UNCHARTED | Spring Celebration Series — Dallas Black Dance Theatre"
-  if (presenter) title = stripSiteName(title, presenter);
+  if (presenter) title = stripSiteName(title, presenter) || title;
   return {
     presenter: presenter ? presenter + ' Presents' : '',
     siteName,

@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blog — AT&T PAC</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #c60223;
+    --red-dark: #a0011c;
+    --gray-50: #f8f8f8;
+    --gray-100: #f0f0f0;
+    --gray-200: #e0e0e0;
+    --gray-400: #aaaaaa;
+    --gray-600: #666666;
+    --gray-800: #222222;
+    --green: #1a7a3c;
+    --font: 'Segoe UI', system-ui, sans-serif;
+    --mono: 'Consolas', 'Courier New', monospace;
+    --radius: 6px;
+    --radius-lg: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  body {
+    font-family: var(--font);
+    background: #f4f3f0;
+    color: var(--gray-800);
+    min-height: 100vh;
+    padding: 0 0 24px; /* matches the output card's bottom gap so it never slides under the header */
+  }
+
+  header {
+    background: #1a1a1a;
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 3px solid var(--red);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-logo {
+    width: 40px; height: 40px;
+    background: var(--red);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .header-logo svg { width: 22px; height: 22px; }
+  .header-title { color: #fff; font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-sub { color: #888; font-size: 13px; margin-top: 1px; }
+  .header-home {
+    margin-left: auto;
+    color: #bbb; font-size: 13px; font-weight: 500;
+    text-decoration: none;
+    padding: 6px 12px;
+    border: 1px solid #444; border-radius: var(--radius);
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .header-home:hover { color: #fff; border-color: var(--red); }
+
+  /* Steps 1 + 2 stacked on the left; generated HTML on the right, pinned
+     below the sticky header so it stays in view while the left side scrolls. */
+  main {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 32px 24px 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .left-col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .output-card {
+    position: sticky;
+    top: 104px;
+    height: calc(100vh - 128px);
+    min-height: 420px;
+    display: flex;
+    flex-direction: column;
+  }
+  .output-card .card-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .output-card .tab-panel.active { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #html-output { flex: 1; min-height: 0; resize: none; }
+  #preview-wrap { flex: 1; min-height: 0; }
+  @media (max-width: 1000px) {
+    main { grid-template-columns: 1fr; }
+    .output-card { position: static; height: auto; min-height: 0; }
+    #html-output { height: 340px; flex: none; resize: vertical; }
+    #preview-wrap { height: 70vh; flex: none; }
+  }
+  @media (max-width: 720px) {
+    header { padding: 14px 20px; }
+  }
+
+  .card {
+    background: #fff;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--gray-100);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-header h2 { font-size: 14px; font-weight: 600; color: var(--gray-800); }
+  .step-badge {
+    width: 22px; height: 22px;
+    background: var(--red); color: #fff;
+    border-radius: 50%;
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .card-body { padding: 16px 18px; }
+
+  textarea, input[type="text"] {
+    width: 100%;
+    font-family: var(--font);
+    font-size: 13px;
+    color: var(--gray-800);
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    line-height: 1.55;
+    resize: vertical;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+  }
+  textarea:focus, input[type="text"]:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(198,2,35,0.1);
+    background: #fff;
+  }
+  textarea.mono { font-family: var(--mono); font-size: 11.5px; }
+
+  label.field-label {
+    display: block;
+    font-size: 11px; font-weight: 600;
+    color: var(--gray-600);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 5px;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px;
+    font-size: 13px; font-weight: 600; font-family: var(--font);
+    border-radius: var(--radius);
+    cursor: pointer;
+    border: none;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--red); color: #fff; }
+  .btn-primary:hover { background: var(--red-dark); }
+  .btn-secondary { background: var(--gray-100); color: var(--gray-800); border: 1px solid var(--gray-200); }
+  .btn-secondary:hover { background: var(--gray-200); }
+  .btn-ghost { background: transparent; color: var(--gray-600); border: 1px solid var(--gray-200); }
+  .btn-ghost:hover { background: var(--gray-50); color: var(--gray-800); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .status { font-size: 13px; color: var(--gray-600); margin-top: 8px; min-height: 20px; }
+  .status.error { color: var(--red); }
+  .status.success { color: var(--green); }
+  .section-hint { font-size: 12px; color: var(--gray-400); margin-top: 6px; }
+
+  /* ── Show cards ── */
+  #shows-container {
+    max-height: 70vh;
+    overflow-y: auto;
+    padding-right: 4px;
+    overscroll-behavior: contain;
+  }
+  .show-list { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+  .show-card { border: 1px solid var(--gray-200); border-radius: var(--radius); overflow: hidden; }
+  .show-card-head {
+    background: #1a1a1a;
+    padding: 8px 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .show-num {
+    background: var(--red); color: #fff;
+    border-radius: 10px;
+    font-size: 10px; font-weight: 700;
+    padding: 2px 8px;
+  }
+  .show-card-head .show-name { color: #ccc; font-size: 12px; font-weight: 500; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .head-btn {
+    background: none; border: none; color: #888; cursor: pointer;
+    font-size: 14px; line-height: 1; padding: 2px 5px; border-radius: 3px;
+  }
+  .head-btn:hover:not(:disabled) { color: #fff; background: #333; }
+  .head-btn:disabled { opacity: 0.3; cursor: default; }
+  .show-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px;
+    background: var(--gray-50);
+  }
+  .show-fields .field-full { grid-column: 1 / -1; }
+  .show-fields textarea { min-height: 96px; }
+  @media (max-width: 560px) { .show-fields { grid-template-columns: 1fr; } }
+
+  .img-row { display: flex; gap: 6px; align-items: center; }
+  .img-row input { flex: 1; }
+  .img-thumb {
+    width: 64px; height: 36px;
+    object-fit: cover;
+    border-radius: 3px;
+    border: 1px solid var(--gray-200);
+    background: var(--gray-200);
+    flex-shrink: 0;
+  }
+
+  .empty-state {
+    text-align: center; padding: 32px 16px;
+    color: var(--gray-400); font-size: 13px;
+  }
+
+  /* ── Output ── */
+  #html-output {
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.6;
+    background: #f6f6fa;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 12px;
+    width: 100%;
+    outline: none;
+    color: #334;
+  }
+  /* The preview renders the blocks at their real 675px email width inside
+     a scaled-down frame, so they fit the panel without reflowing. */
+  #preview-wrap {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    background: #fff;
+  }
+  #preview-frame {
+    position: absolute; top: 0; left: 0;
+    border: none;
+    background: #fff;
+    transform-origin: top left;
+  }
+
+  .view-toggle { margin-left: auto; margin-bottom: 6px; display: flex; border: 1px solid var(--gray-200); border-radius: var(--radius); overflow: hidden; }
+  .view-toggle button { font: 600 12px var(--font); padding: 5px 12px; border: none; background: #fff; color: var(--gray-600); cursor: pointer; }
+  .view-toggle button.active { background: var(--gray-800); color: #fff; }
+  .tab-bar { display: flex; gap: 0; border-bottom: 1px solid var(--gray-200); margin-bottom: 12px; align-items: flex-end; }
+  .tab {
+    padding: 8px 16px; font-size: 13px; font-weight: 500;
+    color: var(--gray-600); cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+    user-select: none;
+  }
+  .tab.active { color: var(--red); border-bottom-color: var(--red); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  a.header-logo { text-decoration: none; transition: transform 0.15s, box-shadow 0.15s; }
+  a.header-logo:hover { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(198,2,35,0.35); }
+  .credit { text-align: center; font-size: 12px; color: #999; padding: 20px 16px 4px; letter-spacing: 0.2px; }
+  .credit b { color: #666; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="header-logo" href="../../index.html" title="Back to all tools" aria-label="Back to all tools">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="5" width="11" height="14" rx="1"/><path d="M17 7h4M17 11h4M17 15h4"/>
+    </svg>
+  </a>
+  <div>
+    <div class="header-title">Blog</div>
+    <div class="header-sub">AT&amp;T Performing Arts Center — Internal Tool</div>
+  </div>
+  <a class="header-home" href="../../index.html">&larr; All tools</a>
+</header>
+
+<main>
+
+  <div class="left-col">
+  <!-- Step 1 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="step-badge">1</div>
+      <h2>Add the Article</h2>
+    </div>
+    <div class="card-body">
+      <label class="field-label" for="links-input">Article link</label>
+      <input type="text" id="links-input" placeholder="https://www.attpac.org/attpac_blog/cole-vernon-on-emerging-soulos-celestia/" onkeydown="if (event.key === 'Enter') loadLinks()">
+      <div class="btn-row">
+        <button class="btn btn-primary" id="load-btn" onclick="loadLinks()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+          Load Article
+        </button>
+        <button class="btn btn-ghost btn-sm" onclick="startBlank()">Fill in manually</button>
+      </div>
+      <p class="section-hint">The article's title and summary are pulled from the page; paste your own image link below. Everything can be edited. This is the grey "blog" block that goes near the bottom of the email: image on the left; title, summary and a Learn More link on the right (stacked on phones).</p>
+      <p class="status" id="load-status"></p>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="step-badge">2</div>
+      <h2>Review &amp; Edit</h2>
+      <button class="btn btn-ghost btn-sm" id="clear-btn" style="margin-left:auto; display:none;" onclick="clearShow()">Clear</button>
+    </div>
+    <div class="card-body">
+      <div id="shows-container">
+        <div class="empty-state">The loaded article will appear here.</div>
+      </div>
+    </div>
+  </div>
+  </div>
+  <!-- Step 3 -->
+  <div class="card output-card">
+    <div class="card-header">
+      <div class="step-badge">3</div>
+      <h2>Generated HTML</h2>
+      <div style="margin-left:auto; display:flex; gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="copyHTML()" id="copy-btn">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          Copy HTML
+        </button>
+        <button class="btn btn-ghost btn-sm" onclick="downloadHTML()">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Download .html
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="addToEmail('Blog')" title="Save this HTML as a piece of a bigger email in the Email Builder">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Add to Email
+        </button>
+        <button class="btn btn-ghost btn-sm" disabled title="Coming soon: email this HTML to Litmus for testing">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          Send to Litmus <span style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; background:#fff3cd; color:#7a5800; padding:2px 6px; border-radius:8px; margin-left:4px;">Coming soon</span>
+        </button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tab-bar">
+        <div class="tab active" onclick="switchTab('code', this)">HTML Code</div>
+        <div class="tab" onclick="switchTab('preview', this)">Preview</div>
+        <div class="view-toggle" id="view-toggle">
+          <button class="active" data-view="desktop" onclick="setView('desktop')">Desktop</button>
+          <button data-view="phone" onclick="setView('phone')">Phone</button>
+        </div>
+      </div>
+      <div id="tab-code" class="tab-panel active">
+        <textarea id="html-output" class="mono" readonly placeholder="HTML will appear here after loading an article..."></textarea>
+        <p class="section-hint" id="output-hint"></p>
+      </div>
+      <div id="tab-preview" class="tab-panel">
+        <div id="preview-wrap"><iframe id="preview-frame" title="Email preview"></iframe></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="credit">Developed by <b>Shaan.Studio</b></footer>
+
+<script>
+// Pulling the article needs the tool's own Node server (npm start, port 3000).
+// If the page was opened some other way, send requests to port 3000.
+const API_BASE = location.protocol.startsWith('http') && location.port === '3000' ? '' : 'http://localhost:3000';
+
+const DEFAULT_CTA = 'Learn More >';
+
+let post = null; // this tool builds one blog block
+
+function setStatus(msg, type) {
+  const el = document.getElementById('load-status');
+  el.textContent = msg;
+  el.className = 'status' + (type ? ' ' + type : '');
+}
+
+function newPost(fields) {
+  return { url: '', title: '', blurb: '', cta: DEFAULT_CTA, imgUrl: '', imgAlt: 'Blog', ...fields };
+}
+
+// ── Loading the link ─────────────────────────────────────────────────────────
+
+function extractLinks(text) {
+  const seen = new Set();
+  return ((text || '').match(/https?:\/\/[^\s<>"'`()\[\]{}|\\^]+/gi) || [])
+    .map(u => u.replace(/[.,;:!?*]+$/, ''))
+    .filter(u => !seen.has(u) && seen.add(u));
+}
+
+async function loadLinks() {
+  const input = document.getElementById('links-input');
+  const url = extractLinks(input.value)[0];
+  if (!url) { setStatus('Paste an article link (or text that contains one).', 'error'); return; }
+  input.value = url;
+
+  const btn = document.getElementById('load-btn');
+  btn.disabled = true;
+  setStatus('Loading…');
+  try {
+    const res = await fetch(API_BASE + '/api/event-details', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not read that page.');
+    // A new article replaces the text; an image already pasted in is kept.
+    post = newPost({ url, title: data.title || '', blurb: data.description || '', imgUrl: post ? post.imgUrl : '', imgAlt: post ? post.imgAlt : 'Blog' });
+    input.value = '';
+    renderPost();
+    generateHTML();
+    setStatus(`✓ Loaded.${post.imgUrl ? '' : ' Paste your image link below.'} The summary is the article's own — shorten it if you like.`, 'success');
+  } catch (e) {
+    setStatus(e instanceof TypeError ? 'Could not reach the tool server — make sure it is running (npm start).' : e.message, 'error');
+  }
+  btn.disabled = false;
+}
+
+function startBlank() {
+  post = newPost({});
+  renderPost();
+  generateHTML();
+  setStatus('');
+}
+
+function clearShow() {
+  post = null;
+  renderPost();
+  generateHTML();
+  setStatus('');
+}
+
+// ── Card ─────────────────────────────────────────────────────────────────────
+
+function renderPost() {
+  const container = document.getElementById('shows-container');
+  document.getElementById('clear-btn').style.display = post ? '' : 'none';
+  if (!post) {
+    container.innerHTML = '<div class="empty-state">The loaded article will appear here.</div>';
+    return;
+  }
+  container.innerHTML = '';
+  container.appendChild(makeCard());
+}
+
+function field(key, label, opts = {}) {
+  const input = opts.textarea
+    ? `<textarea rows="4" placeholder="${escAttr(opts.placeholder || '')}" oninput="updatePost('${key}', this.value)">${escHtml(post[key])}</textarea>`
+    : `<input type="text" value="${escAttr(post[key])}" placeholder="${escAttr(opts.placeholder || '')}" oninput="updatePost('${key}', this.value)">`;
+  return `<div class="${opts.full ? 'field-full' : ''}">
+        <label class="field-label">${label}</label>
+        ${input}
+      </div>`;
+}
+
+function makeCard() {
+  const card = document.createElement('div');
+  card.className = 'show-card';
+  card.innerHTML = `
+    <div class="show-card-head">
+      <span class="show-num">Blog</span>
+      <span class="show-name" id="post-name">${escHtml(post.title || 'Untitled')}</span>
+    </div>
+    <div class="show-fields">
+      <div class="field-full">
+        <label class="field-label">Image URL (your own image, used as is)</label>
+        <div class="img-row">
+          <img class="img-thumb" id="img-thumb" alt="" ${post.imgUrl ? `src="${escAttr(post.imgUrl)}"` : ''}>
+          <input type="text" value="${escAttr(post.imgUrl)}" placeholder="Paste your image link" oninput="updateImage(this.value)">
+        </div>
+      </div>
+      ${field('title', 'Title (bold)', { full: true })}
+      ${field('blurb', 'Summary', { full: true, textarea: true })}
+      ${field('cta', 'Link Text')}
+      ${field('imgAlt', 'Image Alt Text')}
+      ${field('url', 'Article Link (image + Learn More)', { full: true })}
+    </div>`;
+  return card;
+}
+
+function updatePost(key, value) {
+  if (!post) return;
+  post[key] = value;
+  if (key === 'title') document.getElementById('post-name').textContent = value || 'Untitled';
+  generateHTML();
+}
+
+function updateImage(raw) {
+  if (!post) return;
+  post.imgUrl = raw.trim();
+  const thumb = document.getElementById('img-thumb');
+  if (post.imgUrl) thumb.src = post.imgUrl; else thumb.removeAttribute('src');
+  generateHTML();
+}
+
+// ── HTML generation ──────────────────────────────────────────────────────────
+// Copies the blog block from the newsletter ("Cole Vernon on Emerging
+// SOuLOS: Celestia"): one grey (#bfc4c6) row with the image on the left
+// (450px column, 410px image) and the text on the right (225px column): a
+// 15px bold title, a blank line, the summary, a blank line, then a red bold
+// underlined "Learn More >" link. Side by side on desktop, stacked (image
+// first) on phones:
+// - Gmail ignores <style> in the email body, so each column's own style does
+//   it (the "Fab Four" technique): calc() is hugely negative in a container
+//   wider than STACK_BELOW, so min-width (the desktop width) wins, and hugely
+//   positive in a narrower one, so max-width (100%) wins.
+// - Other mail apps read MOBILE_STYLE, which sets the same widths with !important.
+// - Outlook for Windows gets a plain two-cell table inside <!--[if mso]>.
+
+const BASE_ID = 970000;
+const GREY = '#bfc4c6';
+const STACK_BELOW = 600;
+const TABLE_STYLE = '-ms-text-size-adjust: auto; -webkit-text-size-adjust: 100%; border-collapse: collapse; font-size: 14px; min-width: 100%; mso-table-lspace: 0pt; mso-table-rspace: 0pt;';
+const IMG_COL = '66.6%', TEXT_COL = '33.3%'; // 450px and 225px of 675
+function stackingColumn(width) {
+  return `display: inline-block; vertical-align: top; width: ${width}; min-width: ${width}; max-width: 100%; width: calc(${STACK_BELOW * STACK_BELOW}px - ${STACK_BELOW}00%);`;
+}
+const MOBILE_STYLE = `<style data-ac-keep="true">
+.bl-img { width: ${IMG_COL} !important; } .bl-text { width: ${TEXT_COL} !important; }
+@media only screen and (max-width: ${STACK_BELOW}px) { .bl-img, .bl-text { width: 100% !important; } .bl-img img { width: 100% !important; max-width: 100% !important; height: auto !important; } }
+</style>`;
+
+function textInner() {
+  const parts = [];
+  if (post.title) parts.push(`<span style="color: #000000; font-size: 15px; font-weight: bold; line-height: inherit; text-decoration: inherit; font-family: arial;" class="">${escHtml(post.title)}</span>`);
+  if (post.blurb) parts.push(`<span style="color: #000000; font-size: 15px; font-weight: 400; line-height: inherit; text-decoration: inherit; font-family: arial; font-style: normal;" class="">${escHtml(post.blurb).replace(/\n/g, '<br class="">')}</span>`);
+  parts.push(`<a href="${escAttr(post.url || '#')}" target="_blank" data-ac-default-color="1" style="outline: none; color: #c60223; text-decoration: underline; font-weight: bold; font-family: arial; font-size: 15px; margin: 0; padding: 0;"><span style="color: #c60223; font-size: 15px; font-weight: bold; text-decoration: underline;">${escHtml(post.cta || DEFAULT_CTA)}</span></a>`);
+  return parts.join('\n<br class=""><br class="">\n'); // a blank line between each part
+}
+
+function buildBlocks() {
+  const url = escAttr(post.url || '#');
+  const img = `<img src="${escAttr(post.imgUrl || 'INSERT_IMAGE_URL_HERE')}" alt="${escAttr(post.imgAlt || 'Blog')}" width="410" style="border: none; display: block; outline: none; width: 100%; max-width: 410px; height: auto; opacity: 1;">`;
+  const imgCol = `<div class="bl-img" style="${stackingColumn(IMG_COL)}">
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
+<tr style="mso-line-height-rule: exactly;">
+<td class="image-td" align="center" valign="top" bgcolor="${GREY}" style="mso-line-height-rule: exactly; background-color: ${GREY}; padding: 10px 20px 0 20px;"><a href="${url}" style="margin: 0; outline: none; padding: 0; color: #c60223; display: block;">${img}</a></td>
+</tr>
+</table>
+</div>`;
+  const id = BASE_ID + 20;
+  const textCol = `<div class="bl-text" style="${stackingColumn(TEXT_COL)}">
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
+<tr style="mso-line-height-rule: exactly;">
+<td id="text_div${id}" class="td_text td_block" valign="top" align="left" bgcolor="${GREY}" style="mso-line-height-rule: exactly; background-color: ${GREY}; padding: 10px 20px; color: #000000; font-size: 15px; line-height: 1.4; font-family: arial; text-align: left;">
+<div style="margin: 0; outline: none; padding: 0; color: #000000; font-size: 15px; font-weight: inherit; line-height: 1.4; text-decoration: inherit; font-family: arial; text-align: left; mso-line-height-rule: exactly;" data-line-height="1.4">
+${textInner()}
+</div><!--[if (gte mso 12)&(lte mso 15) ]>
+<style data-ac-keep="true" data-ac-inline="false"> #text_div${id}, #text_div${id} div { line-height: 140% !important; };
+</style>
+<![endif]--></td>
+</tr>
+</table>
+</div>`;
+  return `<tr id="layout-row${BASE_ID}" class="layout layout-row clear-this " style="mso-line-height-rule: exactly;">
+<td id="layout-row-padding${BASE_ID}" valign="top" bgcolor="${GREY}" style="mso-line-height-rule: exactly; background-color: ${GREY}; font-size: 0; text-align: left; padding: 0;">
+${MOBILE_STYLE}
+<div style="font-size: 0; text-align: left; padding: 0; background-color: ${GREY};"><!--[if mso]><table role="presentation" width="675" cellpadding="0" cellspacing="0" border="0" bgcolor="${GREY}"><tr><td valign="top" width="450"><![endif]-->${imgCol}<!--[if mso]></td><td valign="top" width="225"><![endif]-->${textCol}<!--[if mso]></td></tr></table><![endif]--></div></td>
+</tr>`;
+}
+
+function generateHTML() {
+  const out = document.getElementById('html-output');
+  const hint = document.getElementById('output-hint');
+  if (!post) {
+    out.value = '';
+    hint.textContent = '';
+    refreshPreview();
+    return;
+  }
+  out.value = `<!-- Blog: ${escComment(post.title || 'Untitled')} — paste inside the email's main 675px table, near the bottom. -->\n` + buildBlocks();
+  hint.textContent = "Paste this row into the email's main 675px table, near the bottom." + (post.imgUrl ? '' : ' ⚠ No image yet — search for INSERT_IMAGE_URL_HERE.');
+  refreshPreview();
+}
+
+// ── Preview ──────────────────────────────────────────────────────────────────
+// Rendered in an iframe (in a bare 675px table) so its styles can't leak into
+// this page. Phone view is 390px wide, where the columns stack.
+
+const PREVIEW_WIDTH = 700; // a little wider than the 675px email
+const PHONE_WIDTH = 390;
+const PLACEHOLDER_IMG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="410" height="230"><rect width="410" height="230" fill="#e4e6e7"/><text x="205" y="120" font-family="Arial" font-size="13" fill="#8a8f92" text-anchor="middle">No image yet</text></svg>');
+let previewView = 'desktop';
+
+function fitPreview() {
+  const wrap = document.getElementById('preview-wrap');
+  const frame = document.getElementById('preview-frame');
+  const width = previewView === 'phone' ? PHONE_WIDTH : PREVIEW_WIDTH;
+  const scale = Math.min(1, wrap.clientWidth / width) || 1;
+  frame.style.width = width + 'px';
+  frame.style.height = (wrap.clientHeight / scale) + 'px';
+  frame.style.transform = `scale(${scale})`;
+  frame.style.transformOrigin = 'top left';
+  frame.style.marginLeft = previewView === 'phone' ? Math.max(0, (wrap.clientWidth - width * scale) / 2) + 'px' : '0';
+  frame.style.border = previewView === 'phone' ? '1px solid #ddd' : 'none';
+}
+window.addEventListener('resize', fitPreview);
+
+function setView(v) {
+  previewView = v;
+  document.querySelectorAll('#view-toggle button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  refreshPreview();
+}
+
+function refreshPreview() {
+  const onPreview = document.getElementById('tab-preview').classList.contains('active');
+  document.getElementById('view-toggle').style.visibility = onPreview ? 'visible' : 'hidden';
+  if (!onPreview) return;
+  fitPreview();
+  const frame = document.getElementById('preview-frame');
+  if (!post) {
+    frame.srcdoc = '<p style="font-family:sans-serif;color:#aaa;font-size:13px;text-align:center;padding:40px 0;">Load an article to see a preview.</p>';
+    return;
+  }
+  const blocks = buildBlocks().replaceAll('src="INSERT_IMAGE_URL_HERE"', `src="${PLACEHOLDER_IMG}"`);
+  frame.srcdoc = `<body style="margin:0;font-family:arial;"><table width="675" cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:collapse;width:100%;max-width:675px;">${blocks}</table><\/body>`; // "<\/" so Live Server doesn't inject its reload script here
+}
+
+// ── UI helpers ────────────────────────────────────────────────────────────────
+
+function switchTab(tab, el) {
+  el.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('#tab-code, #tab-preview').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  el.classList.add('active');
+  refreshPreview();
+}
+
+function copyHTML() {
+  const ta = document.getElementById('html-output');
+  const text = ta.value;
+  if (!text.trim()) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-btn');
+    const orig = btn.innerHTML;
+    btn.textContent = '✓ Copied!';
+    btn.style.background = '#1a7a3c'; btn.style.color = '#fff'; btn.style.border = 'none';
+    setTimeout(() => { btn.innerHTML = orig; btn.style.background = ''; btn.style.color = ''; btn.style.border = ''; }, 2200);
+  }).catch(() => {
+    ta.select(); document.execCommand('copy');
+  });
+}
+
+function downloadHTML() {
+  const content = document.getElementById('html-output').value;
+  if (!content.trim()) { setStatus('Load an article first.', 'error'); return; }
+  const blob = new Blob([content], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `blog-${new Date().toISOString().slice(0, 10)}.html`;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+function escHtml(s) { return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function escAttr(s) { return escHtml(s).replace(/"/g, '&quot;'); }
+function escComment(s) { return (s || '').replace(/--/g, '—'); }
+refreshPreview();
+</script>
+<script src="../email-board.js"></script>
+</body>
+</html>
