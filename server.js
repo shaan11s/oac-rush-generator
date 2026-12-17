@@ -575,17 +575,66 @@ function looksGeneric(description, html) {
   return !jsonLdEvent(html) && !metaContent(html, 'og:description') && description === metaContent(html, 'description');
 }
 
+// The AT&T PAC resident companies, by website, as their shows are billed in
+// the newsletter. Their own pages never say "… Presents".
+const KNOWN_PRESENTERS = {
+  'dallasopera.org': 'The Dallas Opera',
+  'dallastheatercenter.org': 'Dallas Theater Center',
+  'dbdt.com': 'Dallas Black Dance Theatre',
+  'texasballettheater.org': 'Texas Ballet Theater',
+  'anmbf.org': 'Anita N. Martínez Ballet Folklórico',
+};
+function knownPresenter(pageUrl) {
+  let host;
+  try { host = new URL(pageUrl).hostname.replace(/^www\./, '').toLowerCase(); } catch (e) { return ''; }
+  const hit = Object.keys(KNOWN_PRESENTERS).find(d => host === d || host.endsWith('.' + d));
+  return hit ? KNOWN_PRESENTERS[hit] : '';
+}
+
+// Pages that don't publish their dates for Google usually still print them
+// near the top: "Nov 27 – Dec 27, 2026", "Feb 19-21 & Feb 26-28, 2027".
+// Looks through the page's text for a short line that is only a date (or
+// dates), preferring one with a range or a year over a single day from a
+// list of performances. Dashes are spaced the way the emails write them.
+const MONTH_WORD = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?';
+const WEEKDAY_WORD = '(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*\\.?,?';
+function textDates(html) {
+  const lines = html
+    .replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ')
+    .split(/<[^>]+>/)
+    .map(htmlToText)
+    .filter(l => l && l.length <= 60);
+  const isDate = l => {
+    if (!new RegExp(`^(?:now\\s*[-–—]\\s*)?(?:${WEEKDAY_WORD}\\s+)?${MONTH_WORD}\\s+\\d{1,2}\\b`, 'i').test(l)) return false;
+    const rest = l.replace(/\(m\)/gi, '').replace(new RegExp(`\\b(?:now|${WEEKDAY_WORD}|${MONTH_WORD})(?=\\s|,|$|\\d)`, 'gi'), '');
+    return /^[\d\s,.&–—-]*$/.test(rest);
+  };
+  const dated = lines.filter(isDate);
+  const best = dated.find(l => /[-–—&]|\b(19|20)\d{2}\b/.test(l)) || dated[0] || '';
+  return best.replace(/\s*[–—-]\s*/g, ' - ').replace(/\s+/g, ' ').trim();
+}
+
+// Tracking pixels and the site's own icons aren't show images.
+function isJunkImage(src) {
+  return /facebook\.com\/tr|doubleclick|google-analytics|googletagmanager|\/pixel|[?&](ev|id)=.*PageView|\/themes\/|logo|icon|badge|sprite|arrow|spinner|placeholder/i.test(src);
+}
+
 function structuredDetails(html, pageUrl) {
   const ev = jsonLdEvent(html);
   const siteName = metaContent(html, 'og:site_name');
   const loc = ev && [].concat(ev.location || [])[0];
   const absolute = u => { try { return u ? new URL(decodeHtmlEntities(u), pageUrl).toString() : null; } catch (e) { return null; } };
   const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1];
+  const presenter = knownPresenter(pageUrl);
+  let title = (ev && ev.name && htmlToText(String(ev.name)))
+    || stripSiteName(metaContent(html, 'og:title'), siteName)
+    || (h1 && htmlToText(h1)) || '';
+  // "UNCHARTED | Spring Celebration Series — Dallas Black Dance Theatre"
+  if (presenter) title = stripSiteName(title, presenter);
   return {
-    presenter: '',
-    title: (ev && ev.name && htmlToText(String(ev.name)))
-      || stripSiteName(metaContent(html, 'og:title'), siteName)
-      || (h1 && htmlToText(h1)) || '',
+    presenter: presenter ? presenter + ' Presents' : '',
+    siteName,
+    title,
     dates: ev ? formatDays([ev.startDate, ev.endDate].filter(Boolean)) : '',
     venue: loc ? htmlToText(String(typeof loc === 'object' ? loc.name || '' : loc)) : '',
     description: (ev && ev.description && htmlToText(String(ev.description)))
@@ -953,7 +1002,8 @@ app.post('/api/event-details', async (req, res) => {
       if (!details.title) {
         return res.status(422).json({ error: 'Could not find the show info on that page. Fill it in by hand.' });
       }
-      if (!details.imageUrl) details.imageUrl = extractAllImages(html, url)[0] || null;
+      if (!details.dates) details.dates = textDates(html);
+      if (!details.imageUrl) details.imageUrl = extractAllImages(html, url).find(src => !isJunkImage(src)) || null;
       return res.json(details);
     }
     res.json({

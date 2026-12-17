@@ -542,7 +542,7 @@ async function loadLinks() {
     if (error) { failed.push({ url, error }); return; }
     shows.push(newShow({
       url,
-      presenter: data.presenter,
+      presenter: data.presenter || (data.siteName ? data.siteName + ' Presents' : ''),
       title: data.title,
       dates: data.dates,
       imgAlt: data.title,  // image starts blank — pasted in by hand, or remembered
@@ -609,7 +609,7 @@ function importHTML(html, sourceLabel) {
     // The link: in our HTML it's in the cell right after the text; in older
     // newsletters it's inside the text cell.
     let link = textTd.querySelector('a[href]');
-    if (ours) {
+    if (!link && ours) {
       const row = textTd.closest('tr');
       const next = row && row.nextElementSibling;
       link = next && next.querySelector('a[href]');
@@ -815,9 +815,10 @@ function textBlock(show) {
     .join('\n<br style="" class="">');
 }
 
-// Every show in a row gets the same text height (the tallest one's), so the
-// Details links line up. Heights are measured in the browser at the email's
-// text width and font.
+// The Details link sits right under the last line of each show's text; every
+// show in a row then gets the same height (the tallest one's), with any spare
+// room below the link, so the next row starts level. Heights are measured in
+// the browser at the email's text width and font.
 const TEXT_WIDTH = 204; // the text cell is 205px; measured a hair narrower to be safe
 let measureBox = null;
 function textHeight(show) {
@@ -826,8 +827,16 @@ function textHeight(show) {
     measureBox.style.cssText = `position: absolute; left: -9999px; top: 0; width: ${TEXT_WIDTH}px; font-family: arial; font-size: 12px; line-height: 1.4; text-align: center; visibility: hidden;`;
     document.body.appendChild(measureBox);
   }
-  measureBox.innerHTML = textBlock(show);
+  measureBox.innerHTML = textAndLink(show);
   return Math.ceil(measureBox.offsetHeight);
+}
+
+function detailsLink(show) {
+  return `<a href="${escAttr(show.url || '#')}" target="_blank" style="outline: none; color: #c60223; text-decoration: underline; font-weight: bold; font-family: arial; font-size: 12px; margin: 0; padding: 0;"><span style="color: #c60223; font-size: 12px; font-weight: bold; text-decoration: underline;">${escHtml(show.cta || DEFAULT_CTA)}</span></a>`;
+}
+function textAndLink(show) {
+  const text = textBlock(show);
+  return (text ? text + '\n<br style="" class="">' : '') + detailsLink(show);
 }
 
 // A show with no image gets a numbered placeholder, so you can Ctrl+F
@@ -863,24 +872,22 @@ const MOBILE_STYLE = `<style data-ac-keep="true">
 // Companies look from the newsletter.
 function companyBlock(show, id, textH) {
   const url = escAttr(show.url || '#');
-  const cta = show.cta || DEFAULT_CTA;
   return `<div class="rc-col" style="${stackingColumn(COL_WIDTH)}">
 <table width="100%" border="0" cellpadding="0" cellspacing="0" style="${TABLE_STYLE}">
 <tr style="mso-line-height-rule: exactly;">
-<td class="image-td" align="center" valign="top" style="mso-line-height-rule: exactly;"><a href="${url}" style="margin: 0; outline: none; padding: 0; color: #c60223; display: block;"><img src="${escAttr(show.imgUrl || imagePlaceholder(show))}" alt="${escAttr(show.imgAlt || show.title)}" width="${IMG_WIDTH}" style="border: none; display: block; outline: none; width: ${IMG_WIDTH}px; max-width: 100%; height: auto; margin: 0 auto; opacity: 1;"></a></td>
+<td class="image-td" align="center" valign="top" style="mso-line-height-rule: exactly; padding: 0 0 10px 0;"><a href="${url}" style="margin: 0; outline: none; padding: 0; color: #c60223; display: block;"><img src="${escAttr(show.imgUrl || imagePlaceholder(show))}" alt="${escAttr(show.imgAlt || show.title)}" width="${IMG_WIDTH}" style="border: none; display: block; outline: none; width: ${IMG_WIDTH}px; max-width: 100%; height: auto; margin: 0 auto; opacity: 1;"></a></td>
 </tr>
 <tr style="mso-line-height-rule: exactly;">
-<td id="text_div${id}" class="td_text td_block rc-text" valign="top" align="center" height="${textH}" style="mso-line-height-rule: exactly; height: ${textH}px; padding: 10px 10px 0 10px; color: #000000; font-size: 12px; line-height: 1.4; font-family: arial; text-align: center;">
+<td id="text_div${id}" class="td_text td_block rc-text" valign="top" align="center" height="${textH}" style="mso-line-height-rule: exactly; height: ${textH}px; padding: 0 10px; color: #000000; font-size: 12px; line-height: 1.4; font-family: arial; text-align: center;">
 <div style="margin: 0; outline: none; padding: 0; color: #000000; font-size: 12px; font-weight: inherit; line-height: 1.4; text-decoration: inherit; font-family: arial; text-align: center; mso-line-height-rule: exactly;" data-line-height="1.4">
-${textBlock(show)}
+${textAndLink(show)}
 </div><!--[if (gte mso 12)&(lte mso 15) ]>
 <style data-ac-keep="true" data-ac-inline="false"> #text_div${id}, #text_div${id} div { line-height: 140% !important; };
 </style>
 <![endif]--></td>
 </tr>
 <tr style="mso-line-height-rule: exactly;">
-<td class="rc-link" valign="top" align="center" style="mso-line-height-rule: exactly; padding: 0 10px 10px 10px; font-size: 12px; line-height: 1.4; font-family: arial; text-align: center;">
-<div style="margin: 0; outline: none; padding: 0; text-align: center;"><a href="${url}" target="_blank" style="outline: none; color: #c60223; text-decoration: underline; font-weight: bold; font-family: arial; font-size: 12px; margin: 0; padding: 0;"><span style="color: #c60223; font-size: 12px; font-weight: bold; text-decoration: underline;">${escHtml(cta)}</span></a></div></td>
+<td height="10" style="mso-line-height-rule: exactly; height: 10px; font-size: 10px; line-height: 10px;">&nbsp;</td>
 </tr>
 </table>
 </div>`;
